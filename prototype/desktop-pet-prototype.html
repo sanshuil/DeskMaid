@@ -124,21 +124,21 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .pclose{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .pclose:hover{background:rgba(200,120,90,.14);color:var(--ink)}
 .card{margin:0 12px 10px;padding:11px 13px;border-radius:15px;background:var(--paper);border:1px solid rgba(210,150,120,.22)}
-.card-h{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
-.card-h b{font-size:13px;color:var(--ink2);font-weight:600}
+.card-h{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:7px;letter-spacing:.01em}
+.card-h b{font-size:12.5px;color:var(--ink2);font-weight:650}
 .acct{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
-.acct .big{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
-.acct .sub{font-size:12px;color:var(--muted);margin-top:2px}
-.acct .side{text-align:right;font-size:12px;color:var(--muted);line-height:1.6}
-.acct .side b{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}
+.acct .big{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.06;letter-spacing:-.025em}
+.acct .sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+.acct .side{text-align:right;font-size:11px;color:var(--muted);line-height:1.55}
+.acct .side b{color:var(--ink);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
 .up{color:var(--up)} .down{color:var(--down)}
 .srow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed rgba(210,150,120,.22);font-size:13px}
 .srow:first-of-type{border-top:0;padding-top:2px}
 .sname{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
-.sname b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sname span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.sprice{font-variant-numeric:tabular-nums;color:var(--ink2)}
-.chg{min-width:60px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.sname b{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sname span{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sprice{font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.chg{min-width:60px;text-align:right;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 .rings{display:flex;align-items:center;justify-content:space-around;gap:8px}
 .ringw{display:flex;align-items:center;gap:10px}
 .ring{width:54px;height:54px;transform:rotate(-90deg)}
@@ -146,9 +146,10 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .ring .bg{stroke:#f4e4d8}
 .ring .fg{stroke-linecap:round;stroke-dasharray:138.23;transition:stroke-dashoffset .6s}
 .ring + div{line-height:1.3}
-.ring + div b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
-.ring + div span{font-size:12px;color:var(--muted)}
-.aline{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.ring + div b{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.ring + div span{font-size:11px;color:var(--muted)}
+.aline{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink2);white-space:nowrap}
+.sys-agent{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(210,150,120,.22)}
 .dot-live{width:8px;height:8px;border-radius:50%;background:#4fa3e0;box-shadow:0 0 0 0 rgba(79,163,224,.5);animation:pulse 1.6s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 6px rgba(79,163,224,0)}100%{box-shadow:0 0 0 0 rgba(79,163,224,0)}}
 .aline .more{margin-left:auto;font-size:12px;white-space:nowrap;color:var(--orange2);display:flex;align-items:center}
@@ -390,14 +391,12 @@ tr:last-child td{border-bottom:0}
         <div id="cStocks"></div>
       </div>
       <div class="card">
-        <div class="card-h"><b>系统</b><span data-bind="sysState">运行平稳</span></div>
+        <div class="card-h"><b>系统 · Agent</b><span data-bind="sysState">运行平稳</span></div>
         <div class="rings">
           <div class="ringw"><svg class="ring" viewBox="0 0 54 54"><circle class="bg"/><circle class="fg" id="ringCpu" style="stroke:#f28a4c"/></svg><div><b id="cpuVal">--</b><span>CPU</span></div></div>
           <div class="ringw"><svg class="ring" viewBox="0 0 54 54"><circle class="bg"/><circle class="fg" id="ringMem" style="stroke:#ee8f9f"/></svg><div><b id="memVal">--</b><span>内存</span></div></div>
         </div>
-      </div>
-      <div class="card">
-        <div class="aline"><span class="dot-live"></span><span data-bind="agentSumShort" style="white-space:nowrap">--</span><button class="more" data-go="detail">查看<svg class="ic" style="width:13px;height:13px"><use href="#i-chev"/></svg></button></div>
+        <div class="aline sys-agent"><span class="dot-live"></span><span data-bind="agentSumShort">--</span><button class="more" data-go="detail">查看<svg class="ic" style="width:13px;height:13px"><use href="#i-chev"/></svg></button></div>
       </div>
       <div class="card stickers-card">
         <div class="card-h"><b>贴纸</b><button class="feed-btn" id="feedBtn" title="投喂小鱼干"><img src="assets/components/fish_blue.png" alt="">投喂</button></div>
