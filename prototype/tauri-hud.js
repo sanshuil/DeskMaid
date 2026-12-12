@@ -468,6 +468,13 @@
     window.addEventListener('blur', stop);
   }
 
+  /* ---------------- ESC 关闭独立面板 ---------------- */
+  function initEsc() {
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') dm.closePanel();
+    });
+  }
+
   /* ---------------- 离开静默 ---------------- */
   function initQuiet() {
     window.addEventListener('blur', function () { quiet = true; });
@@ -491,6 +498,7 @@
     initMouseChase();
     initContextMenu();
     initDragFeel();
+    initEsc();
     initLongPress();
     initQuiet();
     initOnboarding();
