@@ -80,6 +80,20 @@
       display: none;
     }
     .dm-pill.on { display: block; }
+    .dm-ctx{
+      position:fixed;z-index:120;min-width:150px;padding:6px;border-radius:13px;
+      background:rgba(255,252,247,.97);border:1px solid rgba(205,150,118,.32);
+      box-shadow:0 16px 36px rgba(110,60,35,.2);display:none;
+      backdrop-filter:blur(20px);
+    }
+    .dm-ctx.on{display:block;animation:dmCtxIn .16s cubic-bezier(.22,1,.36,1)}
+    @keyframes dmCtxIn{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+    .dm-ctx button{
+      display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border-radius:9px;
+      font:inherit;font-size:12px;color:var(--ink,#4a3a33);text-align:left;
+    }
+    .dm-ctx button:hover{background:rgba(242,138,76,.12)}
+    .dm-ctx hr{border:0;border-top:1px solid rgba(205,150,118,.18);margin:5px 4px}
     .dm-pill i { font-style: normal; margin-right: 4px; color: #e0864f; }
     .dm-pop {
       position: fixed; z-index: 95; width: 232px; padding: 12px 14px;
@@ -354,6 +368,72 @@
     }, { passive: true });
   }
 
+
+  /* ---------------- 自定义右键菜单 ---------------- */
+  function initContextMenu() {
+    var menu = document.createElement('div');
+    menu.className = 'dm-ctx';
+    var items = [
+      ['放大 +', function () { S.scale = Math.min(2, Math.round((S.scale + 0.1) * 10) / 10); applyScale(); dm.setScale(S.scale); }],
+      ['缩小 −', function () { S.scale = Math.max(0.6, Math.round((S.scale - 0.1) * 10) / 10); applyScale(); dm.setScale(S.scale); }],
+      ['恢复 100%', function () { S.scale = 1; applyScale(); dm.setScale(1); }],
+      ['—'],
+      ['半透明 / 不透明', function () {
+        S.opacity = S.opacity < 1 ? 1 : 0.55;
+        applyOpacity(S.opacity); dm.setOpacity(S.opacity);
+      }],
+      ['静音 / 取消静音', function () { S.muted = !S.muted; dm.setMuted(S.muted); }],
+      ['—'],
+      ['摸摸头', function () {
+        var api = window.__deskmaidPet;
+        if (api) api.setPose('happy', 3000, '嘿嘿～被主人摸头了，好开心！');
+        play('meow');
+      }],
+      ['打开面板', function () { dm.togglePanel(); }]
+    ];
+    items.forEach(function (it) {
+      if (it[0] === '—') { menu.appendChild(document.createElement('hr')); return; }
+      var b = document.createElement('button');
+      b.textContent = it[0];
+      b.addEventListener('click', function () { it[1](); menu.classList.remove('on'); });
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+
+    pet.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.shiftKey) return; // Shift+右键：原型的探头彩蛋
+      var x = Math.min(e.clientX, window.innerWidth - 170);
+      var y = Math.min(e.clientY, window.innerHeight - 260);
+      menu.style.left = Math.max(8, x) + 'px';
+      menu.style.top = Math.max(8, y) + 'px';
+      menu.classList.add('on');
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (!menu.contains(e.target)) menu.classList.remove('on');
+    }, true);
+    window.addEventListener('blur', function () { menu.classList.remove('on'); });
+  }
+
+  /* ---------------- 拖拽倾角 ---------------- */
+  function initDragFeel() {
+    var pressing = false;
+    pet.addEventListener('pointerdown', function () { pressing = true; });
+    window.addEventListener('pointermove', function (e) {
+      if (!pressing) return;
+      pet.style.setProperty('--dragrot', '-3deg');
+    });
+    window.addEventListener('pointerup', function () {
+      pressing = false;
+      pet.style.setProperty('--dragrot', '0deg');
+    });
+    window.addEventListener('blur', function () {
+      pressing = false;
+      pet.style.setProperty('--dragrot', '0deg');
+    });
+  }
+
   /* ---------------- 长按摸头 ---------------- */
   function spawnHeart(i) {
     var r = pet.getBoundingClientRect();
@@ -409,6 +489,8 @@
     applyScale();
     try { layout(); } catch (err) { console.warn('layout failed', err); }
     initMouseChase();
+    initContextMenu();
+    initDragFeel();
     initLongPress();
     initQuiet();
     initOnboarding();

@@ -176,7 +176,9 @@
 
     // 2) 程序动效
     clearInterval(frameTimer);
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var appReduced = false;
+    try { appReduced = localStorage.getItem('deskmaid.reduceMotion') === 'on'; } catch (e) {}
+    if (appReduced || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       stage.style.animation = '';
       return;
     }

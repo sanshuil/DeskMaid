@@ -213,7 +213,7 @@ tr:last-child td{border-bottom:0}
 
 /* ---------- 桌宠 ---------- */
 .pet{position:absolute;z-index:70;width:200px;height:252px;cursor:grab;
-  transform:translate(var(--cx,0px),var(--cy,0px)) scaleX(var(--face,1)) rotate(var(--trackr,0deg));
+  transform:translate(var(--cx,0px),var(--cy,0px)) scaleX(var(--face,1)) rotate(calc(var(--trackr,0deg) + var(--dragrot,0deg)));
   transform-origin:50% 100%;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .25s}
 .pet.grab{cursor:grabbing}
 .pet.hidden{opacity:0;pointer-events:none}
@@ -486,6 +486,7 @@ tr:last-child td{border-bottom:0}
     <div class="set-row"><div class="txt"><b>气泡提醒</b><span>Agent 与行情变化时弹出气泡</span></div><button class="sw on" id="swBubbles" aria-label="气泡提醒"></button></div>
     <div class="set-row"><div class="txt"><b>开机自动启动</b><span>登录后自动来到主人身边</span></div><button class="sw on" id="swAuto" aria-label="开机自启"></button></div>
     <div class="set-row"><div class="txt"><b>追鼠标</b><span>转身、探身看着主人的光标</span></div><button class="sw on" id="swFollow" aria-label="追鼠标"></button></div>
+    <div class="set-row"><div class="txt"><b>减少动效</b><span>只保留淡入，关闭呼吸与粒子</span></div><button class="sw" id="swReduce" aria-label="减少动效"></button></div>
     <button class="toggle" id="settingsDone">完成</button>
   </div>
 </div>
@@ -864,6 +865,7 @@ tr:last-child td{border-bottom:0}
   /* 右键彩蛋：探头 */
   pet.addEventListener('contextmenu', function(e){
     e.preventDefault();
+    if (document.body.classList.contains('embed') && !e.shiftKey) return; /* 桌宠模式交给扩展菜单 */
     if (state.hidden) return;
     touchActivity();
     jump();
@@ -1042,7 +1044,12 @@ tr:last-child td{border-bottom:0}
   $('#settingsClose').addEventListener('click', closeModal);
   try {
     if (localStorage.getItem('deskmaid.mouseFollow') === 'off') $('#swFollow').classList.remove('on');
+    if (localStorage.getItem('deskmaid.reduceMotion') === 'on') $('#swReduce').classList.add('on');
   } catch (e) {}
+  $('#swReduce').addEventListener('click', function(){
+    this.classList.toggle('on');
+    try { localStorage.setItem('deskmaid.reduceMotion', this.classList.contains('on') ? 'on' : 'off'); } catch (e) {}
+  });
   $('#settingsDone').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
   $('#scaleRange').addEventListener('input', function(e){
