@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>DeskMaid 精灵素材预览</title>
+<style>
+  :root{
+    --cream:#fff8ef; --paper:#fffdf9; --ink:#4a3a33; --muted:#a08a7e;
+    --line:rgba(205,150,118,.28); --pink:#f8c9d0; --orange:#f28a4c;
+    --shadow:0 10px 30px rgba(120,70,40,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif;
+    color:var(--ink); background:var(--cream); padding:32px 36px 60px;
+  }
+  h1{font-size:22px;font-weight:700;letter-spacing:.5px}
+  h1 span{color:var(--orange)}
+  h2{font-size:15px;font-weight:700;margin:30px 0 12px;color:var(--ink2);
+     display:flex;align-items:center;gap:8px}
+  h2::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--orange)}
+  .sub{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.7}
+  .toolbar{display:flex;gap:8px;margin:18px 0 22px;flex-wrap:wrap}
+  .toolbar button{
+    font:inherit;font-size:13px;padding:7px 14px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  }
+  .toolbar button[aria-pressed="true"]{background:#fdeede;border-color:#e9b872}
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;
+  }
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:18px;
+    padding:14px;box-shadow:var(--shadow);text-align:center;
+  }
+  .stage{
+    height:150px;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;
+    overflow:hidden;position:relative;
+  }
+  .stage img{max-height:140px;max-width:100%;object-fit:contain;display:block;
+    filter:drop-shadow(0 6px 10px rgba(120,70,40,.18))}
+  .name{font-size:13px;font-weight:600;margin-top:10px}
+  .meta{font-size:11px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+  /* 背景三种模式 */
+  body[data-bg="checker"] .stage{
+    background-image:linear-gradient(45deg,#eee6dd 25%,transparent 25%,transparent 75%,#eee6dd 75%),
+      linear-gradient(45deg,#eee6dd 25%,transparent 25%,transparent 75%,#eee6dd 75%);
+    background-size:18px 18px;background-position:0 0,9px 9px;background-color:#fff;
+  }
+  body[data-bg="dark"] .stage{background:linear-gradient(160deg,#2b2523,#171312)}
+  body[data-bg="desk"] .stage{
+    background:
+      radial-gradient(60% 50% at 20% 20%,#fff5e6 0%,rgba(255,245,230,0) 60%),
+      linear-gradient(165deg,#fdebd8 0%,#fae0d7 46%,#f2d5de 100%);
+  }
+  footer{margin-top:28px;font-size:12px;color:var(--muted);line-height:1.8}
+  code{background:#f3e7da;border-radius:5px;padding:1px 5px;font-size:11px}
+</style>
+</head>
+<body data-bg="checker">
+  <h1>DeskMaid <span>精灵素材</span>预览</h1>
+  <p class="sub">从素材图切出的 <b>21 个姿态</b> + <b>40 个组件</b>，共 61 张透明 PNG，
+     位于 <code>prototype/assets/sprites/</code> 与 <code>prototype/assets/components/</code>。<br>
+     切换背景检查边缘是否有黑边、白边或残留碎片。</p>
+
+  <div class="toolbar">
+    <button data-bg="checker" aria-pressed="true">棋盘格</button>
+    <button data-bg="dark">深色</button>
+    <button data-bg="desk">桌面渐变</button>
+  </div>
+
+  <h2>姿态 · 21</h2>
+  <div class="grid" id="grid"></div>
+
+  <h2>组件 · 40</h2>
+  <div class="grid" id="grid2"></div>
+
+  <footer>
+    切图流程：<code>Scripts/detect_sprites.py</code> 探测边界 → <code>Scripts/slice_sprites.py</code> 抠透明底 → 本页预览。<br>
+    命名规则：<code>&lt;状态&gt;_&lt;帧号&gt;.png</code>，同一状态多帧时按帧号递增。
+  </footer>
+
+<script>
+const SPRITES = [
+  ["idle_00","端坐 · 主待机"],["idle_01","端坐 · 侧头"],["loaf_00","趴卧 · 歪头"],
+  ["crouch_00","低伏 · 伸爪"],["back_00","背影"],["wave_00","站立 · 挥手"],
+  ["sleep_00","睡觉 · Zzz"],["happy_00","眨眼 · 举爪"],["yawn_00","打哈欠"],
+  ["angry_00","生气"],["sad_00","哭哭"],["curious_00","好奇 · 问号"],
+  ["love_00","爱心眼"],["shy_00","害羞 · 脸红"],["play_00","玩毛线球"],
+  ["relax_00","翻肚皮"],["sleep_01","蜷着睡"],["excited_00","星星眼"],
+  ["content_00","眯眼满足"],["peek_00","探头"],["box_00","纸箱里"]
+];
+const COMPONENTS = [
+  ["market_up_00","行情上涨 · 牛气"],["market_down_00","行情下跌 · 哭哭"],
+  ["headband_white_00","蕾丝头饰 A"],["headband_white_01","蕾丝头饰 B"],
+  ["bow_black_00","黑蝴蝶结"],["bow_pink_00","粉蝴蝶结"],["bow_heart_00","爱心蝴蝶结"],
+  ["bow_bell_00","铃铛蝴蝶结"],["bow_lace_00","蕾丝蝴蝶结"],["bow_purple_00","紫蝴蝶结"],
+  ["bow_paw_00","猫爪蝴蝶结"],["bell_gold","金色铃铛"],
+  ["paw_pink_00","粉爪徽章 A"],["paw_pink_01","粉爪徽章 B"],["paw_pink_02","粉爪徽章 C"],
+  ["paw_black_00","黑爪徽章"],["paw_pink_big","大粉爪"],["paw_button","爪印按钮"],
+  ["heart_pink_00","粉爱心"],["heart_red_big","红爱心"],["star_gold","金色星星"],
+  ["coin_gold","金币"],["gem_blue_00","蓝宝石"],["gem_gold","金宝石"],["gem_gold_02","金宝石 B"],
+  ["gift_blue","蓝色礼盒"],["crystal_wand","水晶棒"],["crystal_blue","蓝水晶"],
+  ["fish_blue","蓝色小鱼"],["feather_pink","粉色羽毛"],["yarn_red","红色毛线球"],
+  ["bubble_zhuren","气泡 · 主人～"],["bubble_lai","气泡 · 我来啦！"],
+  ["bubble_play","气泡 · 要一起玩吗？"],["bubble_goodnight","气泡 · 晚安～"],
+  ["bubble_heart","气泡 · 爱心"],
+  ["avatar_round","圆头像"],["avatar_flower","花环头像"],
+  ["bar_pink","粉色状态条"],["bar_blue","蓝色状态条"]
+];
+
+function renderGrid(el, items, dir) {
+  for (const [name, label] of items) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="stage"><img src="assets/${dir}/${name}.png" alt="${label}" loading="lazy"></div>
+      <div class="name">${label}</div>
+      <div class="meta">${name}.png</div>`;
+    card.querySelector('img').addEventListener('load', e => {
+      card.querySelector('.meta').textContent =
+        `${name}.png · ${e.target.naturalWidth}×${e.target.naturalHeight}`;
+    });
+    el.appendChild(card);
+  }
+}
+renderGrid(document.getElementById('grid'), SPRITES, 'sprites');
+renderGrid(document.getElementById('grid2'), COMPONENTS, 'components');
+document.querySelectorAll('.toolbar button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.body.dataset.bg = b.dataset.bg;
+    document.querySelectorAll('.toolbar button').forEach(x =>
+      x.setAttribute('aria-pressed', String(x === b)));
+  });
+});
+</script>
+</body>
+</html>

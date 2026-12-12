@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskMaid · 猫娘女仆桌宠</title>
+<style>
+  :root{
+    --cream:#fff8ef; --paper:#fffdf9; --ink:#4a3a33; --ink2:#6a4f44; --muted:#a08a7e;
+    --line:rgba(205,150,118,.28); --pink:#f8c9d0; --orange:#f28a4c; --gold:#e9b872;
+    --shadow:0 14px 40px rgba(120,70,40,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Helvetica Neue",sans-serif;
+    color:var(--ink); background:var(--cream); -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(60% 50% at 12% 8%,#fff5e6 0%,rgba(255,245,230,0) 60%),
+      radial-gradient(50% 45% at 88% 6%,#fbe3ec 0%,rgba(251,227,236,0) 58%),
+      linear-gradient(170deg,#fffaf2 0%,#fdeee4 50%,#f8e6ea 100%);
+    min-height:100vh;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:64px 28px 90px}
+  .hero{display:flex;gap:36px;align-items:center;flex-wrap:wrap}
+  .hero-text{flex:1 1 380px}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#b5714a;
+    background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+  h1{font-size:40px;line-height:1.2;letter-spacing:-.5px;margin:16px 0 10px}
+  h1 em{font-style:normal;color:var(--orange)}
+  .lead{font-size:15px;line-height:1.85;color:var(--ink2)}
+  .cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;
+    padding:12px 20px;border-radius:999px;font-size:14px;font-weight:600;transition:.18s}
+  .btn.primary{background:linear-gradient(135deg,#f6a06a,#ee8296);color:#fff;
+    box-shadow:0 10px 24px rgba(238,130,150,.35)}
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(238,130,150,.42)}
+  .btn.ghost{background:rgba(255,255,255,.85);color:var(--ink2);border:1px solid var(--line)}
+  .btn.ghost:hover{background:#fff;transform:translateY(-2px)}
+  .hero-art{flex:0 0 320px;display:flex;justify-content:center}
+  .hero-art img{width:100%;max-width:320px;filter:drop-shadow(0 18px 30px rgba(120,70,40,.22));
+    animation:float 5s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+  h2{font-size:15px;letter-spacing:.04em;color:var(--muted);margin:64px 0 18px;
+    display:flex;align-items:center;gap:10px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:20px 20px 22px;
+    box-shadow:var(--shadow)}
+  .card h3{font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .card p{font-size:13px;line-height:1.75;color:var(--ink2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--orange);flex:none}
+
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .shot{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--shadow)}
+  .shot img{width:100%;border-radius:12px;display:block}
+  .shot span{display:block;font-size:12px;color:var(--muted);margin-top:10px;text-align:center}
+
+  footer{margin-top:70px;font-size:12px;color:var(--muted);line-height:2;text-align:center}
+  footer a{color:#b5714a;text-decoration:none;border-bottom:1px dotted rgba(181,113,74,.4)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-text">
+      <span class="badge">🐾 macOS 桌面宠物 · 设计原型</span>
+      <h1>DeskMaid<br><em>猫娘女仆桌宠</em></h1>
+      <p class="lead">
+        替你盯着行情、电脑状态和每一个正在干活的 AI Agent——
+        有喜事撒娇报喜，出事炸毛提醒，没事安安静静趴在桌角不打扰。
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="desktop-pet-prototype.html">▶ 打开交互原型</a>
+        <a class="btn ghost" href="sprites-preview.html">🎀 素材预览（61 张）</a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <img src="assets/sprites/idle_00.png" alt="猫娘女仆桌宠">
+    </div>
+  </section>
+
+  <h2>它能做什么</h2>
+  <div class="cards">
+    <div class="card"><h3><i class="dot"></i>行情看盘</h3>
+      <p>自选股与持仓盈亏；上涨切牛气猫，下跌切哭哭猫，情绪条跟着红绿走。</p></div>
+    <div class="card"><h3><i class="dot"></i>电脑监控</h3>
+      <p>CPU / 内存 / 网络 / 电量，做成宠物身上的小 HUD 与气泡。</p></div>
+    <div class="card"><h3><i class="dot"></i>Agent 会话</h3>
+      <p>Claude Code / Codex / Cursor / Alma 的运行中、等待审批、完成、报错，一目了然。</p></div>
+    <div class="card"><h3><i class="dot"></i>互动陪伴</h3>
+      <p>点击摸头、双击投喂、拖拽搬家、贴纸对话、换装头饰、四种陪伴模式。</p></div>
+    <div class="card"><h3><i class="dot"></i>双模式面板</h3>
+      <p>默认简洁模式只做快速查看；主动切到详细模式，窗口变宽、组件可拖拽重排。</p></div>
+    <div class="card"><h3><i class="dot"></i>不打扰</h3>
+      <p>点击穿透、一键隐藏、全屏演示自动让位。</p></div>
+  </div>
+
+  <h2>原型截图</h2>
+  <div class="shots">
+    <div class="shot"><img src="assets/shots/panel.png" alt="简洁面板"><span>简洁模式面板</span></div>
+    <div class="shot"><img src="assets/shots/detail.png" alt="详细面板"><span>详细模式面板</span></div>
+  </div>
+
+  <footer>
+    原型在浏览器里模拟 macOS 桌面；真实桌宠形态见仓库 <code>app/</code>（Electron 透明置顶窗口）。<br>
+    <a href="https://github.com/sanshuil/DeskMaid">github.com/sanshuil/DeskMaid</a>
+  </footer>
+</div>
+</body>
+</html>

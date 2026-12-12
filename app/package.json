@@ -1,0 +1,13 @@
+{
+  "name": "deskmaid",
+  "version": "0.1.0",
+  "description": "DeskMaid · 猫娘女仆桌宠（原型壳）",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^38.0.0"
+  }
+}

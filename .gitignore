@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Xcode
+DerivedData/
+xcuserdata/
+*.xcuserstate
+build/
+
+# 前端 / Tauri
+node_modules/
+dist/
+.tauri/
+
+# 日志与本地环境
+*.log
+.env
+.env.*
