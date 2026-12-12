@@ -57,8 +57,11 @@
     .dm-hud {
       position: fixed; z-index: 90; display: flex; flex-direction: column;
       align-items: center; gap: 6px; pointer-events: none;
-      transition: opacity .4s ease;
+      opacity: 0; transition: opacity .25s ease;
     }
+    .dm-hud.on { opacity: 1; }
+    .dm-quota { width: 36px !important; height: 36px !important; }
+    .dm-quota b { font-size: 10px !important; }
     .dm-quota {
       position: relative; width: 44px; height: 44px; border-radius: 50%;
       background: rgba(255, 252, 247, .92);
@@ -147,9 +150,15 @@
 
   function layout() {
     var r = pet.getBoundingClientRect();
+    var img = document.getElementById('pet');
+    var head = r.top;
+    if (img && img.naturalHeight) {
+      var ir = img.getBoundingClientRect();
+      var ratio = Math.min(ir.width / img.naturalWidth, ir.height / img.naturalHeight);
+      head = ir.bottom - img.naturalHeight * ratio;   // 图片内容（猫头）的实际上沿
+    }
     hud.style.left = Math.round(r.left + r.width / 2) + 'px';
-    hud.style.transform = 'translateX(-50%)';
-    hud.style.top = Math.max(8, Math.round(r.top - 12)) + 'px';
+    hud.style.top = Math.max(8, Math.round(head - 6)) + 'px';
     hud.style.setProperty('transform', 'translate(-50%, -100%)');
     pop.style.left = Math.round(r.left - 240) + 'px';
     pop.style.top = Math.round(r.top + 20) + 'px';
@@ -164,8 +173,19 @@
   setInterval(layout, 500);
   window.addEventListener('resize', layout);
 
+  var hovering = false;
+  function updateHud() {
+    var bubble = document.getElementById('bubble');
+    var speaking = bubble && bubble.classList.contains('show');
+    var low = quota && quota.remaining < 30;
+    hud.classList.toggle('on', !!quota && !speaking && (hovering || low));
+  }
+  pet.addEventListener('mouseenter', function () { hovering = true; updateHud(); });
+  pet.addEventListener('mouseleave', function () { hovering = false; updateHud(); });
+  setInterval(updateHud, 400);
+
   function renderQuota() {
-    if (!quota) { quotaEl.style.display = 'none'; return; }
+    if (!quota) { quotaEl.style.display = 'none'; updateHud(); return; }
     quotaEl.style.display = 'flex';
     var pct = Math.max(0, Math.min(100, quota.remaining));
     pctEl.textContent = Math.round(pct) + '%';
@@ -173,6 +193,7 @@
     arcEl.style.stroke = pct < 10 ? '#d64545' : pct < 20 ? '#e29a3c' : '#f0a36b';
     quotaEl.classList.toggle('low', pct < 20 && pct >= 10);
     quotaEl.classList.toggle('crit', pct < 10);
+    updateHud();
   }
 
   function renderTrack() {
@@ -330,46 +351,62 @@
     setTimeout(function () { localStorage.setItem('deskmaid.onboarded', '1'); }, 16500);
   }
 
-  /* ---------------- 猫猫追鼠标：转身 + 探身 + 视线 ---------------- */
+  /* ---------------- 猫猫看光标（全局光标驱动） ----------------
+     窗口只有宠物大，页面拿不到窗口外的 mousemove，所以位置来自 Rust 的
+     deskmaid-cursor 事件（窗口内坐标，可为负/超出）。行为只做三件能看懂的事：
+     1) 光标在左/右侧超过 60px → 转身朝向光标（有 0.5s 迟滞，避免来回翻）
+     2) 光标在头顶上方 → 微微抬头；在下方 → 微微低头
+     3) 光标进入 160px 范围 → 停下手上的小动作，看着你                    */
   function initMouseChase() {
-    var lastFace = 1;
-    document.addEventListener('mousemove', function (e) {
+    var face = 1, faceAt = 0, near = false;
+    function onCursor(x, y) {
       if (localStorage.getItem('deskmaid.mouseFollow') === 'off') return;
-      var panel = document.getElementById('panel');
-      if (panel && panel.classList.contains('show')) return;
-      var r = pet.getBoundingClientRect();
+      var panelOpen = document.getElementById('panel') &&
+        document.getElementById('panel').classList.contains('show');
+      if (panelOpen) return;
+      var r = petArt.getBoundingClientRect();
       if (!r.width) return;
       var cx = r.left + r.width / 2;
-      var cy = r.top + r.height * 0.45;
-      var dx = e.clientX - cx;
-      var dy = e.clientY - cy;
+      var headY = r.top + r.height * 0.28;
+      var dx = x - cx, dy = y - headY;
+      var now = Date.now();
 
-      // 转身：鼠标在另一侧超过 40px 才翻面，避免边缘抖动
-      if (Math.abs(dx) > 90) {
-        var face = dx < 0 ? -1 : 1;
-        if (face !== lastFace) {
-          lastFace = face;
-          pet.style.setProperty('--face', String(face));
-        }
+      // 1) 转身
+      var want = dx < -60 ? -1 : dx > 60 ? 1 : face;
+      if (want !== face && now - faceAt > 500) {
+        face = want; faceAt = now;
+        pet.style.setProperty('--face', String(face));
       }
-      // 探身：最多 10px 横向、5px 纵向，超出 320px 不再跟随
+      // 2) 抬头 / 低头：只按竖直方向，幅度 ±2.5°，朝向翻转后符号自动跟随
+      var tilt = Math.max(-1, Math.min(1, dy / 260)) * -2.5;
+      petArt.style.setProperty('--lookr', tilt.toFixed(2) + 'deg');
+      petArt.style.setProperty('--lookx', '0px');
+      petArt.style.setProperty('--looky', (Math.max(-1, Math.min(1, dy / 260)) * 1.5).toFixed(1) + 'px');
+      pet.style.setProperty('--cx', '0px');
+      pet.style.setProperty('--cy', '0px');
+      pet.style.setProperty('--trackr', '0deg');
+
+      // 3) 注意到：靠近时打断随机小动作，回到待机看着你
       var dist = Math.hypot(dx, dy);
-      var pull = Math.max(0, 1 - dist / 320);
-      pet.style.setProperty('--cx', (Math.max(-6, Math.min(6, dx * 0.035)) * pull).toFixed(1) + 'px');
-      pet.style.setProperty('--cy', (Math.max(-3, Math.min(3, dy * 0.018)) * pull).toFixed(1) + 'px');
-      pet.style.setProperty('--trackr', (Math.max(-2, Math.min(2, dx * 0.007)) * pull).toFixed(1) + 'deg');
-
-      // 平面素材没有独立眼睛层：用头部微摆模拟视线
-      var artR = petArt.getBoundingClientRect();
-      if (artR.width) {
-        var nx = Math.max(-1, Math.min(1, dx / artR.width));
-        var ny = Math.max(-1, Math.min(1, dy / artR.height));
-        petArt.style.setProperty('--lookx', (nx * 2).toFixed(1) + 'px');
-        petArt.style.setProperty('--looky', (ny * 1.5).toFixed(1) + 'px');
+      var isNear = dist < 160;
+      if (isNear && !near) {
+        var api = window.__deskmaidPet;
+        var pose = api && api.state ? api.state.pose : 'idle';
+        var ambient = ['play','relax','curious','tail','ear','back','crouch','box','yawn'];
+        if (api && ambient.indexOf(pose) >= 0) api.setPose('idle', 0);
       }
+      near = isNear;
+    }
+    T.event.listen('deskmaid-cursor', function (e) {
+      var p = e.payload || {};
+      if (typeof p.x === 'number') onCursor(p.x, p.y);
+    });
+    // 浏览器里预览原型时，退回页面内 mousemove
+    document.addEventListener('mousemove', function (e) {
+      if (!window.__deskmaidCursorSeen) onCursor(e.clientX, e.clientY);
     }, { passive: true });
+    T.event.listen('deskmaid-cursor', function () { window.__deskmaidCursorSeen = true; });
   }
-
 
   /* ---------------- 自定义右键菜单 ---------------- */
   function initContextMenu() {

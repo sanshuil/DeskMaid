@@ -695,6 +695,26 @@ fn main() {
                 })
                 .build(app)?;
 
+            // 全局光标：窗口只有宠物大，页面收不到窗口外的 mousemove，
+            // 所以由 Rust 每 50ms 读一次光标位置，换算成窗口内坐标后广播给前端。
+            let cursor_handle = app.handle().clone();
+            std::thread::spawn(move || {
+                let mut last: Option<(f64, f64)> = None;
+                loop {
+                    std::thread::sleep(Duration::from_millis(50));
+                    let Some(win) = cursor_handle.get_webview_window("main") else { continue };
+                    let (Ok(cur), Ok(pos)) = (win.cursor_position(), win.outer_position()) else { continue };
+                    let sf = win.scale_factor().unwrap_or(1.0);
+                    let x = (cur.x - pos.x as f64) / sf;
+                    let y = (cur.y - pos.y as f64) / sf;
+                    if let Some((lx, ly)) = last {
+                        if (lx - x).abs() < 1.0 && (ly - y).abs() < 1.0 { continue; }
+                    }
+                    last = Some((x, y));
+                    let _ = cursor_handle.emit_to("main", "deskmaid-cursor", json!({ "x": x, "y": y }));
+                }
+            });
+
             // 采集线程：Magpie 配额 60s / Now Playing 5s
             let handle = app.handle().clone();
             std::thread::spawn(move || {
