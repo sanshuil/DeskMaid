@@ -10,5 +10,10 @@
   "count": 24,
   "fps": 24,
   "loop": true
+ },
+ "blink": {
+  "count": 4,
+  "fps": 12,
+  "loop": false
  }
 }

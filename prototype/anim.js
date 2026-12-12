@@ -198,15 +198,24 @@
       var wrap = document.getElementById('petWrap');
       var pose = wrap ? wrap.dataset.state : '';
       var sleeping = pose === 'sleep' || (wrap && wrap.classList.contains('hidden'));
-      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!sleeping && !reduced) {
-        var imgs = document.querySelectorAll('#pet, #petGhost');
-        imgs.forEach(function (img) {
-          img.classList.remove('dm-blink');
-          void img.offsetWidth;
-          img.classList.add('dm-blink');
-        });
-        setTimeout(function(){ imgs.forEach(function(i){ i.classList.remove('dm-blink'); }); }, 160);
+      var appReduced = false;
+      try { appReduced = localStorage.getItem('deskmaid.reduceMotion') === 'on'; } catch (e) {}
+      var reduced = appReduced || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if (!sleeping && !reduced && pose === 'idle') {
+        if (frames.blink) {
+          /* 真帧眨眼：睁→半→闭→半，12fps 一次性播放后回待机 */
+          var prev = current;
+          apply('blink');
+          setTimeout(function () { apply(prev || 'idle'); }, 380);
+        } else {
+          var imgs = document.querySelectorAll('#pet, #petGhost');
+          imgs.forEach(function (img) {
+            img.classList.remove('dm-blink');
+            void img.offsetWidth;
+            img.classList.add('dm-blink');
+          });
+          setTimeout(function(){ imgs.forEach(function(i){ i.classList.remove('dm-blink'); }); }, 160);
+        }
       }
       scheduleBlink();
     }, 4000 + Math.random() * 5000);
