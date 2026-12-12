@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskMaid · 设计交付 v2</title>
+<style>
+:root{
+  --cream:#FFF8EF; --paper:#FFFDF9; --ink:#4A3A33; --ink2:#6A4F44; --muted:#A08A7E;
+  --pink:#F8C9D0; --pink2:#EE8F9F; --orange:#F28A4C; --gold:#E9B872;
+  --up:#E2453B; --down:#2B9C6C;
+  --line:rgba(205,150,118,.28); --line2:rgba(205,150,118,.16);
+  --shadow:0 10px 30px rgba(120,70,40,.14);
+  --shadow-lg:0 24px 60px rgba(120,70,40,.16);
+  --r-card:18px; --r-widget:14px; --r-btn:10px;
+  --ease:cubic-bezier(.22,1,.36,1); --bounce:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(60% 40% at 10% 0%,#FFF3E4 0%,transparent 60%),
+    radial-gradient(50% 35% at 95% 8%,#FDE8EC 0%,transparent 58%),
+    linear-gradient(180deg,#FFFBF5 0%,#FDF3EC 100%);
+  min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);
+  background:rgba(255,248,239,.78);border-bottom:1px solid var(--line2)}
+nav .wrap{height:54px;display:flex;align-items:center;gap:24px}
+nav b{font-size:14px;letter-spacing:.02em}
+nav .sp{flex:1}
+nav a{font-size:12px;color:var(--ink2);opacity:.8;transition:.2s}
+nav a:hover{opacity:1;color:var(--orange)}
+
+/* hero */
+header{padding:74px 0 54px;display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.1em;
+  color:#b5714a;background:rgba(255,255,255,.75);border:1px solid var(--line);
+  border-radius:999px;padding:6px 13px;text-transform:uppercase}
+h1{font-size:58px;line-height:1.08;letter-spacing:-.035em;margin:18px 0 6px}
+h1 em{font-style:normal;background:linear-gradient(100deg,#f2a06a,#ee8f9f);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.subtitle{font-size:16px;color:var(--ink2);line-height:1.8;max-width:520px}
+.hero-meta{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.chip{font-size:11px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;
+  background:rgba(255,255,255,.6);color:var(--ink2)}
+.hero-art{display:flex;justify-content:center;position:relative}
+.hero-art::before{content:"";position:absolute;width:280px;height:280px;border-radius:50%;
+  background:radial-gradient(circle,rgba(248,201,208,.55),transparent 70%);top:20px}
+.hero-art img{width:260px;position:relative;filter:drop-shadow(0 22px 34px rgba(120,70,40,.2));
+  animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(1.018) translateY(-2px)}}
+
+/* section */
+section{padding:38px 0 28px;border-top:1px solid var(--line2)}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:22px}
+.sec-num{font-size:11px;color:var(--orange);font-weight:700;letter-spacing:.12em}
+h2{font-size:24px;letter-spacing:-.01em}
+.sec-note{font-size:12px;color:var(--muted);margin-left:auto}
+
+/* cards */
+.cards{display:grid;gap:14px}
+.c3{grid-template-columns:repeat(3,1fr)}
+.c2{grid-template-columns:repeat(2,1fr)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:20px;box-shadow:var(--shadow)}
+.card h3{font-size:14px;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.card p{font-size:12.5px;line-height:1.8;color:var(--ink2)}
+.tag-dot{width:7px;height:7px;border-radius:50%;background:var(--orange);flex:none}
+
+/* review table */
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--paper);
+  border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--shadow)}
+th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.05em;
+  padding:12px 16px;background:rgba(255,248,239,.7);border-bottom:1px solid var(--line2)}
+td{padding:12px 16px;border-bottom:1px solid var(--line2);color:var(--ink2);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.badge{display:inline-block;font-size:10px;padding:3px 8px;border-radius:999px;font-weight:600}
+.badge.ok{background:rgba(43,156,108,.12);color:#2b7d5c}
+.badge.mid{background:rgba(233,184,114,.18);color:#9a6a20}
+.badge.no{background:rgba(226,69,59,.1);color:#b93a33}
+
+/* tokens */
+.tokens{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-bottom:18px}
+.sw{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+.sw i{display:block;height:46px}
+.sw span{display:block;font-size:10px;padding:7px;color:var(--ink2);text-align:center;white-space:nowrap}
+.typ{display:flex;gap:28px;align-items:baseline;flex-wrap:wrap;background:var(--paper);
+  border:1px solid var(--line);border-radius:var(--r-card);padding:20px 24px;box-shadow:var(--shadow)}
+.typ div{font-size:12px;color:var(--muted)}
+.typ b{display:block;font-size:22px;color:var(--ink);letter-spacing:-.01em}
+
+/* pet states */
+.states{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.state{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-widget);
+  padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
+.state img{width:100%;height:130px;object-fit:contain}
+.state b{display:block;font-size:11.5px;margin-top:6px}
+.state small{display:block;font-size:10px;color:var(--muted);margin-top:3px;line-height:1.5}
+
+/* panels */
+.panel-stage{display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+.panel{border-radius:20px;background:rgba(255,253,249,.97);border:1px solid rgba(205,150,118,.35);
+  box-shadow:var(--shadow-lg);overflow:hidden}
+.panel .top{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line2)}
+.panel .top img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.panel .top b{font-size:12.5px}
+.panel .top small{font-size:10px;color:var(--muted);margin-left:2px}
+.panel .top .sp{flex:1}
+.panel .mode{font-size:10px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;color:var(--ink2)}
+.panel .body{padding:14px}
+.w{background:#fff;border:1px solid var(--line2);border-radius:var(--r-widget);padding:13px 14px;margin-bottom:10px}
+.w h4{font-size:11px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between}
+.w h4 span{color:var(--orange)}
+.big{font-size:25px;font-weight:750;letter-spacing:-.02em}
+.big small{font-size:11px;font-weight:500;margin-left:6px}
+.up{color:var(--up)} .down{color:var(--down)}
+.row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0}
+.row + .row{border-top:1px dashed var(--line2)}
+.mono{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--muted)}
+.rings{display:flex;gap:14px;align-items:center}
+.ring{position:relative;width:64px;height:64px}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px}
+.ring small{display:block;text-align:center;font-size:10px;color:var(--muted);margin-top:2px}
+.stickers{display:flex;gap:6px;overflow:hidden}
+.stickers img{height:31px;border-radius:8px;flex:none}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detail-grid .w{margin:0}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar{height:6px;border-radius:99px;background:rgba(205,150,118,.16);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f0a36b,#ee8f9f)}
+.session{display:flex;align-items:center;gap:7px;font-size:11px;padding:5px 0}
+.session .st{font-size:9px;padding:2px 6px;border-radius:99px;background:rgba(79,124,255,.12);color:#4f7cff}
+.session .st.wait{background:rgba(233,184,114,.2);color:#a06a1c}
+.session .st.done{background:rgba(43,156,108,.12);color:#2b7d5c}
+
+/* specs */
+.spec{display:grid;grid-template-columns:150px 1fr;gap:12px 18px;font-size:12.5px}
+.spec dt{color:var(--muted)}
+.spec dd{color:var(--ink2)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+  background:rgba(205,150,118,.1);padding:1px 6px;border-radius:5px;color:#a3663f}
+
+footer{padding:40px 0 70px;text-align:center;font-size:11.5px;color:var(--muted);line-height:2}
+
+@media(max-width:900px){
+ header{grid-template-columns:1fr} .hero-art{order:-1} h1{font-size:42px}
+ .c3,.c2{grid-template-columns:1fr} .states{grid-template-columns:repeat(3,1fr)}
+ .tokens{grid-template-columns:repeat(4,1fr)} .detail-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <b>DeskMaid · 设计 v2</b><span class="sp"></span>
+  <a href="#review">自审</a><a href="#system">视觉</a><a href="#pet">桌宠</a>
+  <a href="#panel">面板</a><a href="#spec">规格</a>
+</div></nav>
+
+<header class="wrap">
+  <div>
+    <span class="eyebrow">Design Handoff · 2026-12-12</span>
+    <h1>一只<em>真的活着</em>的<br>桌面猫娘女仆</h1>
+    <p class="subtitle">设计目标不是"会动的图标"，而是有呼吸、会眨眼、懂分寸的桌面伙伴。
+       这一版先交设计：真实素材、克制界面、明确数值、可验收。</p>
+    <div class="hero-meta">
+      <span class="chip">Rust + Tauri 2</span>
+      <span class="chip">21+ 姿态 · 61 素材</span>
+      <span class="chip">简洁 / 详细双模式</span>
+      <span class="chip">不打扰默认</span>
+    </div>
+  </div>
+  <div class="hero-art"><img src="../prototype/assets/sprites/idle_00.png" alt="DeskMaid"></div>
+</header>
+
+<section id="review"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">01</span><h2>严格自审</h2>
+    <span class="sec-note">不美化现状 · 基于实际运行与代码检查</span></div>
+  <table>
+    <tr><th style="width:150px">项目</th><th style="width:90px">现状</th><th>问题与结论</th></tr>
+    <tr><td>宠物动画</td><td><span class="badge mid">折中</span></td><td>有呼吸 clip 与 8 帧烘焙 idle，但眨眼刚补、姿态切换仍是"换图"，没有逐帧表情动画</td></tr>
+    <tr><td>点击 / 拖拽</td><td><span class="badge ok">已具备</span></td><td>小窗口 + 系统级 <code>start_dragging()</code>，点击/拖拽阈值 5pt 已验证</td></tr>
+    <tr><td>点击穿透</td><td><span class="badge no">缺失</span></td><td>窗口空白角落仍吃点击；优秀实现（dsh-desktop-petbox）是像素级穿透，这是 P0 技术债</td></tr>
+    <tr><td>首次引导</td><td><span class="badge no">缺失</span></td><td>没有任何引导，新用户不知道能拖、能点、能右键</td></tr>
+    <tr><td>眼神 / 视线</td><td><span class="badge no">缺失</span></td><td>clawd-on-desk 的 eye tracking 是"活着"的关键，当前完全没有</td></tr>
+    <tr><td>长按摸头</td><td><span class="badge no">缺失</span></td><td>只有单击与双击投喂，没有持续互动</td></tr>
+    <tr><td>全屏 / 静默时段</td><td><span class="badge no">缺失</span></td><td>全屏演示时宠物仍会弹气泡，与"不打扰"原则冲突</td></tr>
+    <tr><td>减少动效</td><td><span class="badge mid">折中</span></td><td>尊重系统 <code>prefers-reduced-motion</code>，但没有 App 内开关</td></tr>
+    <tr><td>工程效率</td><td><span class="badge mid">折中</span></td><td>debug 产物 1.5 GB；应改为 release 构建 + 清理中间产物</td></tr>
+  </table>
+</div></section>
+
+<section id="system"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">02</span><h2>视觉系统</h2>
+    <span class="sec-note">克制、温暖、像 macOS 原生设置</span></div>
+  <div class="tokens">
+    <div class="sw"><i style="background:#FFF8EF"></i><span>奶油 FF F8 EF</span></div>
+    <div class="sw"><i style="background:#FFFDF9"></i><span>纸白 FF FD F9</span></div>
+    <div class="sw"><i style="background:#F8C9D0"></i><span>柔粉 F8 C9 D0</span></div>
+    <div class="sw"><i style="background:#EE8F9F"></i><span>粉深 EE 8F 9F</span></div>
+    <div class="sw"><i style="background:#F28A4C"></i><span>暖橘 F2 8A 4C</span></div>
+    <div class="sw"><i style="background:#E9B872"></i><span>浅金 E9 B8 72</span></div>
+    <div class="sw"><i style="background:#E2453B"></i><span>涨 E2 45 3B</span></div>
+    <div class="sw"><i style="background:#2B9C6C"></i><span>跌 2B 9C 6C</span></div>
+  </div>
+  <div class="typ">
+    <div>标题 15 / 700<b>DeskMaid</b></div>
+    <div>正文 13 / 400<b>今天也要好好陪你</b></div>
+    <div>辅助 11 / 400<b>剩余 71% · 12 月 15 日重置</b></div>
+    <div>圆角<b>18 / 14 / 10</b></div>
+    <div>阴影<b>0 10 30 / .14</b></div>
+  </div>
+  <div class="cards c3" style="margin-top:14px">
+    <div class="card"><h3><i class="tag-dot"></i>动效曲线</h3>
+      <p>进入 <code>cubic-bezier(.22,1,.36,1)</code>；回弹 <code>cubic-bezier(.34,1.56,.64,1)</code>；
+      呼吸 <code>ease-in-out</code>。所有动画只动 transform / opacity。</p></div>
+    <div class="card"><h3><i class="tag-dot"></i>信息密度</h3>
+      <p>简洁模式 ≤ 5 条信息，一眼看完；详细模式才展开表格与图表。默认不展示次要数据。</p></div>
+    <div class="card"><h3><i class="tag-dot"></i>克制原则</h3>
+      <p>可爱只属于宠物与气泡；面板接近 macOS 系统设置的密度。红绿涨跌必须配 ▲▼。</p></div>
+  </div>
+</div></section>
+
+<section id="pet"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">03</span><h2>桌宠本体</h2>
+    <span class="sec-note">每 4–9 秒眨眼 · 每 40–70 秒换姿势 · 静止不超过 3 秒</span></div>
+  <div class="states">
+    <div class="state"><img src="../prototype/assets/sprites/idle_00.png"><b>待机</b><small>呼吸 2.6s<br>微摆 ±0.8°</small></div>
+    <div class="state"><img src="../prototype/assets/sprites/happy_00.png"><b>开心</b><small>弹跳 520ms×2<br>落地压扁</small></div>
+    <div class="state"><img src="../prototype/assets/sprites/angry_00.png"><b>生气</b><small>左右抖动<br>560ms 衰减</small></div>
+    <div class="state"><img src="../prototype/assets/sprites/sleepy_00.png"><b>犯困</b><small>慢呼吸 3.4s<br>5.2s 后入睡</small></div>
+    <div class="state"><img src="../prototype/assets/components/market_up_00.png"><b>上涨</b><small>上浮 6px<br>优先级 60</small></div>
+    <div class="state"><img src="../prototype/assets/components/market_down_00.png"><b>下跌</b><small>下沉 + 抖<br>优先级 60</small></div>
+  </div>
+  <div class="cards c3" style="margin-top:16px">
+    <div class="card"><h3><i class="tag-dot"></i>点击</h3><p>100ms 内跳一下 + 换姿态 + 气泡；同时开关面板。位移 &lt;5pt 才算点击。</p></div>
+    <div class="card"><h3><i class="tag-dot"></i>拖拽</h3><p>位移 &gt;5pt 进入系统级拖窗口，倾斜 ±4°；松手 180ms 回弹并存位置。</p></div>
+    <div class="card"><h3><i class="tag-dot"></i>悬停</h3><p>+2% 缩放、阴影加深；透明度 600ms 内提亮到 ≥85%，离开 1.2s 淡回。</p></div>
+  </div>
+</div></section>
+
+<section id="panel"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">04</span><h2>双模式面板</h2>
+    <span class="sec-note">同一套 widget · 简洁看一眼 · 详细才展开</span></div>
+  <div class="panel-stage">
+    <!-- compact -->
+    <div class="panel" style="width:340px;min-height:600px">
+      <div class="top"><img src="../prototype/assets/components/avatar_flower.png"><b>喵桃 · 桌宠面板</b><small>简洁模式</small>
+        <span class="sp"></span><span class="mode">详细 →</span></div>
+      <div class="body">
+        <div class="w"><h4>持仓汇总 <span>今日</span></h4>
+          <div class="big">¥ 128,460 <small class="up">▲ +1,286</small></div></div>
+        <div class="w"><h4>自选股</h4>
+          <div class="row"><b>贵州茅台</b><span class="mono up">▲ +1.82%</span></div>
+          <div class="row"><b>宁德时代</b><span class="mono down">▼ −0.64%</span></div>
+          <div class="row"><b>腾讯控股</b><span class="mono up">▲ +0.93%</span></div></div>
+        <div class="w"><h4>电脑</h4>
+          <div class="rings">
+            <div><div class="ring"><svg width="64" height="64"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(205,150,118,.2)" stroke-width="5"/><circle cx="32" cy="32" r="27" fill="none" stroke="#F28A4C" stroke-width="5" stroke-dasharray="170" stroke-dashoffset="105" stroke-linecap="round"/></svg><b>38%</b></div><small>CPU</small></div>
+            <div><div class="ring"><svg width="64" height="64"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(205,150,118,.2)" stroke-width="5"/><circle cx="32" cy="32" r="27" fill="none" stroke="#EE8F9F" stroke-width="5" stroke-dasharray="170" stroke-dashoffset="68" stroke-linecap="round"/></svg><b>60%</b></div><small>内存</small></div>
+          </div></div>
+        <div class="w"><h4>Agent 会话</h4>
+          <div class="row"><span>2 个运行中 · 1 个等待审批</span><span class="mono">查看 →</span></div></div>
+        <div class="w"><h4>贴纸</h4>
+          <div class="stickers">
+            <img src="../prototype/assets/components/bubble_zhuren.png">
+            <img src="../prototype/assets/components/bubble_lai.png">
+            <img src="../prototype/assets/components/bubble_play.png">
+            <img src="../prototype/assets/components/bubble_goodnight.png">
+            <img src="../prototype/assets/components/bubble_heart.png">
+          </div></div>
+      </div>
+    </div>
+    <!-- detail -->
+    <div class="panel" style="width:700px">
+      <div class="top"><img src="../prototype/assets/components/avatar_flower.png"><b>详细模式</b><small>widget 可拖拽排序</small>
+        <span class="sp"></span><span class="mode">陪伴</span><span class="mode">静音</span><span class="mode">减少动效</span></div>
+      <div class="body">
+        <div class="detail-grid">
+          <div class="w"><h4>自选股 <span>▲ 实时</span></h4>
+            <div class="row"><b>贵州茅台 600519</b><span class="up">▲ +1.82%</span></div>
+            <div class="row"><b>宁德时代 300750</b><span class="down">▼ −0.64%</span></div>
+            <div class="row"><b>腾讯控股 00700</b><span class="up">▲ +0.93%</span></div>
+            <div class="row"><b>中际旭创 300308</b><span class="up">▲ +3.21%</span></div></div>
+          <div class="w"><h4>分时走势</h4>
+            <svg viewBox="0 0 300 80" style="width:100%;height:80px">
+              <path d="M0,60 L30,55 L60,58 L90,42 L120,46 L150,30 L180,36 L210,22 L240,28 L270,14 L300,18"
+                fill="none" stroke="#E2453B" stroke-width="2"/>
+              <path d="M0,60 L30,55 L60,58 L90,42 L120,46 L150,30 L180,36 L210,22 L240,28 L270,14 L300,18 L300,80 L0,80 Z"
+                fill="rgba(226,69,59,.07)"/>
+            </svg></div>
+          <div class="w"><h4>Agent 会话</h4>
+            <div class="session"><span class="st">运行中</span> Claude Code · 重构 deskmaid <span class="sp"></span> 12m</div>
+            <div class="session"><span class="st wait">待审批</span> Codex · 写测试 <span class="sp"></span> 3m</div>
+            <div class="session"><span class="st done">完成</span> Alma · 日报 <span class="sp"></span> 8m</div></div>
+          <div class="w"><h4>系统监控</h4>
+            <div class="row"><span>CPU 38%</span><span>内存 60%</span></div>
+            <div class="bars"><div class="bar"><i style="width:38%"></i></div><div class="bar"><i style="width:60%"></i></div><div class="bar"><i style="width:24%"></i></div><div class="bar"><i style="width:82%"></i></div></div>
+            <div class="row" style="margin-top:8px"><span>网络 1.2 MB/s</span><span>电量 82%</span></div></div>
+          <div class="w"><h4>Magpie 配额 <span>最低项</span></h4>
+            <div class="big">71% <small>7 天窗口</small></div>
+            <div class="mono" style="margin-top:6px">12 月 15 日 23:00 重置</div></div>
+          <div class="w"><h4>宠物状态</h4>
+            <div class="row"><span>情绪</span><span>😊 8.2 / 10</span></div>
+            <div class="bar" style="margin:6px 0"><i style="width:82%"></i></div>
+            <div class="row"><span>能量</span><span>6.8 / 10</span></div>
+            <div class="bar" style="margin-top:6px"><i style="width:68%"></i></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="spec"><div class="wrap">
+  <div class="sec-head"><span class="sec-num">05</span><h2>交付规格</h2>
+    <span class="sec-note">设计即验收标准</span></div>
+  <div class="cards c2">
+    <div class="card"><h3><i class="tag-dot"></i>反馈闭环</h3>
+      <p>点击后 100ms 内有视觉变化，300ms 内换姿态；气泡 3.5s 后 300ms 淡出；面板出现 180ms、关闭 120ms。</p></div>
+    <div class="card"><h3><i class="tag-dot"></i>不打扰</h3>
+      <p>全局气泡 ≤6 条/分钟，单来源 ≤2 条/分钟，同事件 10s 冷却；23:00–08:00 只保留 error；全屏时静音。</p></div>
+    <div class="card"><h3><i class="tag-dot"></i>优先级</h3>
+      <p><code>error 100 &gt; alert 80 &gt; market 60 &gt; agent 50 &gt; music 30 &gt; ambient 10</code>；高优先级打断低优先级。</p></div>
+    <div class="card"><h3><i class="tag-dot"></i>效率</h3>
+      <p>只动 transform / opacity；同时运行的动画 ≤2 个；release 构建，清理 1.5G debug 产物；采集线程后台降频。</p></div>
+  </div>
+  <dl class="spec" style="margin-top:22px">
+    <dt>素材一致性</dt><dd>用回原有 21 姿态；AI 新图（sleepy / anime）只作独立姿态或皮肤，不做同角色眨眼帧</dd>
+    <dt>P0 技术债</dt><dd>像素级点击穿透（参考 dsh-desktop-petbox）；首次引导；眼珠追踪；长按摸头；全屏静默</dd>
+    <dt>P1</dt><dd>边缘吸附提示线；App 内减少动效开关；mini mode 探头</dd>
+    <dt>不做</dt><dd>全局媒体键接管、CGEventTap、Live2D（平面图无法绑定骨骼）</dd>
+  </dl>
+</div></section>
+
+<footer>DeskMaid · 设计交付 v2 · 2026-12-12<br>
+下一步：按此稿实现 P0，完成后用真实截图与交互逐条验收。</footer>
+</body>
+</html>

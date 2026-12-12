@@ -212,10 +212,14 @@ tr:last-child td{border-bottom:0}
 .lastline b{color:var(--ink2);font-weight:500}
 
 /* ---------- 桌宠 ---------- */
-.pet{position:absolute;z-index:70;width:200px;height:252px;cursor:grab;transition:opacity .25s}
+.pet{position:absolute;z-index:70;width:200px;height:252px;cursor:grab;
+  transform:translate(var(--cx,0px),var(--cy,0px)) scaleX(var(--face,1)) rotate(var(--trackr,0deg));
+  transform-origin:50% 100%;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .25s}
 .pet.grab{cursor:grabbing}
 .pet.hidden{opacity:0;pointer-events:none}
-.pet-art{position:absolute;left:0;bottom:30px;width:200px;height:196px;transform:scale(var(--s,1));transform-origin:50% 100%;transition:transform .3s}
+.pet-art{position:absolute;left:0;bottom:30px;width:200px;height:196px;
+  transform:scale(var(--s,1)) translate(var(--lookx,0px),var(--looky,0px)) rotate(var(--lookr,0deg));
+  transform-origin:50% 100%;transition:transform .18s ease-out}
 .pet-decor{position:absolute;left:50%;top:1%;width:42px;height:auto;transform:translateX(-50%);opacity:0;
   pointer-events:none;transition:opacity .25s;filter:drop-shadow(0 2px 3px rgba(120,70,40,.28));z-index:4}
 .pet[data-state=idle] .pet-decor,.pet[data-state=market_up] .pet-decor,.pet[data-state=market_down] .pet-decor{opacity:1;animation:decorFloat 3.2s ease-in-out infinite}
@@ -481,6 +485,7 @@ tr:last-child td{border-bottom:0}
     <div class="set-row"><div class="txt"><b>体型大小</b><span id="scaleLabel">100%</span></div><input type="range" id="scaleRange" min="75" max="135" value="100"></div>
     <div class="set-row"><div class="txt"><b>气泡提醒</b><span>Agent 与行情变化时弹出气泡</span></div><button class="sw on" id="swBubbles" aria-label="气泡提醒"></button></div>
     <div class="set-row"><div class="txt"><b>开机自动启动</b><span>登录后自动来到主人身边</span></div><button class="sw on" id="swAuto" aria-label="开机自启"></button></div>
+    <div class="set-row"><div class="txt"><b>追鼠标</b><span>转身、探身看着主人的光标</span></div><button class="sw on" id="swFollow" aria-label="追鼠标"></button></div>
     <button class="toggle" id="settingsDone">完成</button>
   </div>
 </div>
@@ -712,7 +717,7 @@ tr:last-child td{border-bottom:0}
   /* ---------- 精灵图状态机 ---------- */
   var SPR = {
     idle: ['sprites/idle_00', 'sprites/idle_01'], sleep: ['sprites/sleep_00', 'sprites/sleep_01'],
-    happy: ['sprites/happy_00'], content: ['sprites/content_00'], love: ['sprites/love_00'], excited: ['sprites/excited_00'],
+    happy: ['sprites/happy_00'], content: ['sprites/content_00'], sleepy: ['sprites/sleepy_00'], tail: ['sprites/tail_00'], love: ['sprites/love_00'], excited: ['sprites/excited_00'],
     curious: ['sprites/curious_00'], angry: ['sprites/angry_00'], sad: ['sprites/sad_00'], shy: ['sprites/shy_00'],
     wave: ['sprites/wave_00'], yawn: ['sprites/yawn_00'], play: ['sprites/play_00'], relax: ['sprites/relax_00'],
     crouch: ['sprites/crouch_00'], back: ['sprites/back_00'], box: ['sprites/box_00'], peek: ['sprites/peek_00'],
@@ -763,6 +768,7 @@ tr:last-child td{border-bottom:0}
     clearTimeout(poseT);
     pet.classList.toggle('fx-happy', name === 'happy' || name === 'love' || name === 'excited');
     renderSprite();
+    if (window.DeskMaidAnim) window.DeskMaidAnim.apply(name);
     poseProps(name);
     if (ms) poseT = setTimeout(function(){ setPose('idle'); }, ms);
     if (line) say(line);
@@ -800,14 +806,17 @@ tr:last-child td{border-bottom:0}
     altT = setTimeout(function(){
       if ((state.pose === 'idle' || state.pose === 'sleep') && !state.hidden) { idleAlt++; renderSprite(); }
       scheduleAlt();
-    }, 3000 + Math.random() * 1000);
+    }, 40000 + Math.random() * 30000);
   }
   /* 长时间无操作 → 睡觉 */
   function touchActivity() {
     clearTimeout(sleepT);
     sleepT = setTimeout(function(){
-      if (!drag && state.pose === 'idle' && !state.hidden) { setPose('sleep'); say('呼噜呼噜…喵桃先睡一小会儿…', 3600); }
-    }, 55000);
+      if (!drag && state.pose === 'idle' && !state.hidden) {
+        setPose('sleepy', 0, '呼噜…喵桃有点困了…');
+        setTimeout(function(){ if (state.pose === 'sleepy') { setPose('sleep', 0); say('呼噜呼噜…喵桃先睡一小会儿…', 3600); } }, 5200);
+      }
+    }, 50000);
   }
   function jump() {
     pet.classList.remove('jump');
@@ -833,10 +842,13 @@ tr:last-child td{border-bottom:0}
     if (Date.now() - lastFeed < 600) return;
     touchActivity();
     if (state.pose === 'sleep') { jump(); setPose('happy', 2800, '喵…主人叫我？喵桃醒啦～'); return; }
-    if (state.panel === null) openPanel('compact');
+    if (document.body.classList.contains('embed')) {
+      /* 桌宠模式：面板是独立窗口 */
+      if (window.deskmaid && window.deskmaid.togglePanel) window.deskmaid.togglePanel();
+    } else if (state.panel === null) openPanel('compact');
     jump();
     var pose = pick(CLICK_POSES);
-    setPose(pose, 3000, pick(POSE_LINES[pose]));
+    setPose(pose, 4200, pick(POSE_LINES[pose]));
     if (pose === 'happy' || pose === 'love' || pose === 'excited') state.valence = clamp(state.valence + 0.7, 0.5, 10);
     if (pose === 'shy') state.valence = clamp(state.valence + 0.3, 0.5, 10);
     if (pose === 'angry' || pose === 'sad') state.valence = clamp(state.valence - 0.6, 0.5, 10);
@@ -873,8 +885,16 @@ tr:last-child td{border-bottom:0}
   window.addEventListener('pointermove', function(e){
     if (!drag) return;
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) > 5) drag.moved = true;
+    if (!drag.moved && Math.hypot(dx, dy) > 5) {
+      drag.moved = true;
+      /* 桌宠模式：窗口只有宠物那么大，拖动交给系统移动窗口 */
+      if (document.body.classList.contains('embed') && window.deskmaid && window.deskmaid.startDrag) {
+        window.deskmaid.startDrag();
+        return;
+      }
+    }
     if (!drag.moved) return;
+    if (document.body.classList.contains('embed')) return;
     pet.style.left = clamp(drag.l + dx, 8, window.innerWidth - pet.offsetWidth - 8) + 'px';
     pet.style.top = clamp(drag.t + dy, 36, window.innerHeight - pet.offsetHeight - 6) + 'px';
     positionBubble(); positionImgBubble();
@@ -1020,6 +1040,9 @@ tr:last-child td{border-bottom:0}
   function closeModal(){ modal.classList.remove('show'); }
   $('#settingsBtn').addEventListener('click', function(){ toggleMenu(false); modal.classList.add('show'); });
   $('#settingsClose').addEventListener('click', closeModal);
+  try {
+    if (localStorage.getItem('deskmaid.mouseFollow') === 'off') $('#swFollow').classList.remove('on');
+  } catch (e) {}
   $('#settingsDone').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
   $('#scaleRange').addEventListener('input', function(e){
@@ -1033,6 +1056,10 @@ tr:last-child td{border-bottom:0}
     if (!state.bubbles) { bubble.classList.remove('show'); bubbleOn = false; }
   });
   $('#swAuto').addEventListener('click', function(){ this.classList.toggle('on'); });
+  $('#swFollow').addEventListener('click', function(){
+    this.classList.toggle('on');
+    try { localStorage.setItem('deskmaid.mouseFollow', this.classList.contains('on') ? 'on' : 'off'); } catch (e) {}
+  });
 
   /* ---------- 定时刷新 ---------- */
   var IDLE = {
@@ -1082,15 +1109,40 @@ tr:last-child td{border-bottom:0}
   setTimeout(function(){ say('主人～喵桃来陪你了，今天也要加油哦 ♡'); }, 600);
   setInterval(function(){
     if (state.hidden || bubbleOn || document.hidden || state.pose !== 'idle' || drag) return;
-    var v = pick(['play', 'relax', 'curious', 'yawn', 'back', 'crouch', 'box']);
+    var v = pick(['play', 'relax', 'curious', 'yawn', 'back', 'crouch', 'box', 'sleepy', 'tail']);
     var lines = { play: '毛线球滚过来啦～喵桃要抓住它！', relax: '翻个肚皮，晒晒太阳最舒服了～', curious: '喵？那边好像有动静…',
                   yawn: '哈啊～喵桃有点困了…', back: '喵桃在这里守着主人哦。', crouch: '喵…喵桃在悄悄观察。', box: '这个纸箱…是给喵桃准备的吗？' };
-    setPose(v, 3600, lines[v]);
-  }, 26000);
+    setPose(v, 5200, lines[v]);
+  }, 40000);
+  window.__deskmaidPanel = { open: openPanel, close: closePanel, state: state };
+  window.__deskmaidPet = { setPose: setPose, say: say, state: state };
   window.__petReady = true;
 })();
 </script>
+<script src="anim.js"></script>
+<script src="bridge.js"></script>
+<script src="tauri-hud.js"></script>
+
 <style>
+  /* ---------- 面板模式：独立面板窗口（?panel=1） ---------- */
+  body.panel-mode .wall,
+  body.panel-mode .menubar,
+  body.panel-mode .demo,
+  body.panel-mode .dock,
+  body.panel-mode #petWrap,
+  body.panel-mode #bubble,
+  body.panel-mode #imgBubble,
+  body.panel-mode .dm-hud { display: none !important; }
+  body.panel-mode, body.panel-mode .stage { background: transparent !important; }
+  body.panel-mode .panel {
+    position: fixed !important; left: 6px; top: 6px;
+    width: calc(100vw - 12px) !important; max-width: none !important;
+    max-height: calc(100vh - 12px); overflow-y: auto;
+    opacity: 1 !important; transform: none !important; pointer-events: auto !important;
+    display: block !important;
+  }
+  body.panel-mode .panel::-webkit-scrollbar { width: 0; }
+
   /* ---------- 嵌入模式：作为桌面宠物运行（?embed=1） ---------- */
   body.embed, body.embed .stage { background: transparent !important; }
   body.embed .wall,
@@ -1098,6 +1150,7 @@ tr:last-child td{border-bottom:0}
   body.embed .dock { display: none !important; }
   body.embed .stage::before,
   body.embed .stage::after { display: none !important; }
+  body.embed .panel { display: none !important; }
 
   /* 菜单栏整条隐藏，只留右下角一个悬浮的爪印按钮 */
   body.embed .menubar{

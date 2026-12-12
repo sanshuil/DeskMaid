@@ -53,6 +53,26 @@ The whole interaction prototype runs in the browser (no build step):
 - [`prototype/desktop-pet-prototype.html`](prototype/desktop-pet-prototype.html) — the prototype itself
 - [`prototype/sprites-preview.html`](prototype/sprites-preview.html) — all 61 assets on a checkerboard
 
+## Rust + Tauri build
+
+```bash
+cd app-tauri/src-tauri
+cargo build            # 开发版（会生成较大的 target/debug）
+./target/debug/deskmaid
+
+# 正式安装包（17 MiB，已嵌入全部前端资源）
+env -u CI cargo tauri build --bundles app
+# 产物：target/release/bundle/macos/DeskMaid.app
+cp -R target/release/bundle/macos/DeskMaid.app ~/Applications/
+cargo clean            # 构建完可安全清掉 ~1.8G 的 target
+```
+
+- 需要 rustc ≥ 1.92（Tauri 2.13 的 MSRV）；本机 1.90 时 `Cargo.toml` 用 `resolver = "3"` 自动挑选兼容版本。
+- 本机 shell 带 `CI=1` 会让 tauri-cli 报 `invalid value '1' for '--ci'`，所以构建命令前加 `env -u CI`。
+- Release 包 **17 MiB**（Electron 版是 258 MiB）；前端资源全部内嵌，运行时使用系统 WebKit。
+- 托盘只有图标（无文字）；设置写在 `~/Library/Application Support/DeskMaid/settings.json`。
+- 自检：`cat ~/Library/Application\ Support/DeskMaid/status.json`（窗口、缩放、透明度、配额、前端自报）。
+
 ## Run it locally
 
 ```bash

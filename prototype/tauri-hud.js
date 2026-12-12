@@ -1,0 +1,462 @@
+/* DeskMaid · Tauri 运行时扩展
+   1) 应用 Rust 侧设置（缩放 / 透明度 / 音量）
+   2) 桌宠头顶 HUD：Magpie 配额环 + 正在播放
+   3) 事件仲裁（防打扰）与合成音效
+   只在 Tauri 里生效；浏览器打开原型时这段代码直接返回。 */
+(function () {
+  var dm = window.deskmaid;
+  if (!dm || !dm.tauri || !window.__TAURI__) return;
+
+  var T = window.__TAURI__;
+
+  /* ---------------- 面板模式（独立窗口） ---------------- */
+  if (new URLSearchParams(location.search).has('panel')) {
+    document.body.classList.add('panel-mode');
+    var opened = false;
+    var timer = setInterval(function () {
+      if (window.__deskmaidPanel && !opened) {
+        opened = true;
+        clearInterval(timer);
+        window.__deskmaidPanel.open('compact');
+        var closeBtn = document.getElementById('panelClose');
+        if (closeBtn) closeBtn.addEventListener('click', function () { dm.closePanel(); });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') dm.closePanel();
+        });
+        document.querySelectorAll('[data-go]').forEach(function (b) {
+          b.addEventListener('click', function () { dm.panelResize(b.dataset.go); });
+        });
+        var blurTimer = null;
+        window.addEventListener('blur', function () {
+          clearTimeout(blurTimer);
+          blurTimer = setTimeout(function () { dm.closePanel(); }, 3000);
+        });
+        window.addEventListener('focus', function () { clearTimeout(blurTimer); });
+        T.core.invoke('frontend_ready', {
+          info: { panel: true, mode: 'compact', w: innerWidth, h: innerHeight }
+        });
+      }
+    }, 60);
+    return;
+  }
+
+  var pet = document.getElementById('petWrap');
+  var petArt = document.getElementById('petArt');
+  if (!pet || !petArt) return;
+
+  var S = { scale: 1, opacity: 1, volume: 0.4, muted: false };
+  var quota = null;
+  var track = null;
+  var quiet = false;   // 离开/全屏时不打扰
+
+  /* ---------------- 样式 ---------------- */
+  var css = document.createElement('style');
+  css.textContent = `
+    #petWrap { opacity: var(--pet-opacity, 1); transition: opacity .6s ease; }
+    #petWrap.hidden { opacity: 0 !important; }
+    .dm-hud {
+      position: fixed; z-index: 90; display: flex; flex-direction: column;
+      align-items: center; gap: 6px; pointer-events: none;
+      transition: opacity .4s ease;
+    }
+    .dm-quota {
+      position: relative; width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(255, 252, 247, .92);
+      box-shadow: 0 6px 16px rgba(120, 70, 40, .18);
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: auto; cursor: pointer;
+    }
+    .dm-quota svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .dm-quota b { font-size: 11px; font-weight: 700; color: #6a4f44; font-variant-numeric: tabular-nums; }
+    .dm-quota.low b { color: #d9822b; }
+    .dm-quota.crit b { color: #d64545; }
+    .dm-pill {
+      max-width: 240px; padding: 5px 12px; border-radius: 999px;
+      background: rgba(255, 252, 247, .94);
+      border: 1px solid rgba(205, 150, 118, .3);
+      box-shadow: 0 6px 16px rgba(120, 70, 40, .14);
+      font-size: 11.5px; color: #6a4f44; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; pointer-events: auto; cursor: pointer;
+      display: none;
+    }
+    .dm-pill.on { display: block; }
+    .dm-pill i { font-style: normal; margin-right: 4px; color: #e0864f; }
+    .dm-pop {
+      position: fixed; z-index: 95; width: 232px; padding: 12px 14px;
+      border-radius: 16px; background: rgba(255, 252, 247, .97);
+      border: 1px solid rgba(205, 150, 118, .32);
+      box-shadow: 0 16px 36px rgba(110, 60, 35, .2);
+      font-size: 12px; color: #4a3a33; display: none;
+    }
+    .dm-pop.on { display: block; }
+    .dm-pop h4 { font-size: 12px; margin: 0 0 8px; color: #a08a7e; font-weight: 600; }
+    .dm-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+    .dm-row span:last-child { font-variant-numeric: tabular-nums; color: #6a4f44; }
+  `;
+  document.head.appendChild(css);
+
+  /* ---------------- HUD ---------------- */
+  var hud = document.createElement('div');
+  hud.className = 'dm-hud';
+  hud.innerHTML = `
+    <div class="dm-quota" id="dmQuota" title="Magpie 配额">
+      <svg viewBox="0 0 44 44">
+        <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(205,150,118,.22)" stroke-width="4"/>
+        <circle id="dmArc" cx="22" cy="22" r="18" fill="none" stroke="#f0a36b" stroke-width="4"
+                stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="0"/>
+      </svg>
+      <b id="dmPct">--</b>
+    </div>
+    <div class="dm-pill" id="dmTrack"><i>♪</i><span></span></div>
+  `;
+  document.body.appendChild(hud);
+  var quotaEl = hud.querySelector('#dmQuota');
+  var arcEl = hud.querySelector('#dmArc');
+  var pctEl = hud.querySelector('#dmPct');
+  var trackEl = hud.querySelector('#dmTrack');
+
+  var pop = document.createElement('div');
+  pop.className = 'dm-pop';
+  document.body.appendChild(pop);
+
+  var CIRC = 2 * Math.PI * 18;
+
+  function centerPet() {
+    if (!pet) return;
+    var w = pet.offsetWidth, h = pet.offsetHeight;
+    if (!w || !h) return;
+    pet.style.left = Math.round((window.innerWidth - w) / 2) + 'px';
+    pet.style.top = Math.round(window.innerHeight - h - 8) + 'px';
+  }
+  centerPet();
+  window.addEventListener('resize', centerPet);
+
+  function layout() {
+    var r = pet.getBoundingClientRect();
+    hud.style.left = Math.round(r.left + r.width / 2) + 'px';
+    hud.style.transform = 'translateX(-50%)';
+    hud.style.top = Math.max(8, Math.round(r.top - 12)) + 'px';
+    hud.style.setProperty('transform', 'translate(-50%, -100%)');
+    pop.style.left = Math.round(r.left - 240) + 'px';
+    pop.style.top = Math.round(r.top + 20) + 'px';
+    if (pop.classList.contains('on')) {
+      var pr = pop.getBoundingClientRect();
+      if (pr.left < 8) pop.style.left = '8px';
+      if (pr.top + pr.height > window.innerHeight - 8) {
+        pop.style.top = Math.max(8, window.innerHeight - pr.height - 8) + 'px';
+      }
+    }
+  }
+  setInterval(layout, 500);
+  window.addEventListener('resize', layout);
+
+  function renderQuota() {
+    if (!quota) { quotaEl.style.display = 'none'; return; }
+    quotaEl.style.display = 'flex';
+    var pct = Math.max(0, Math.min(100, quota.remaining));
+    pctEl.textContent = Math.round(pct) + '%';
+    arcEl.style.strokeDashoffset = String(CIRC * (1 - pct / 100));
+    arcEl.style.stroke = pct < 10 ? '#d64545' : pct < 20 ? '#e29a3c' : '#f0a36b';
+    quotaEl.classList.toggle('low', pct < 20 && pct >= 10);
+    quotaEl.classList.toggle('crit', pct < 10);
+  }
+
+  function renderTrack() {
+    if (!track || !track.title) { trackEl.classList.remove('on'); return; }
+    trackEl.classList.add('on');
+    trackEl.querySelector('span').textContent =
+      (track.playing ? '' : '⏸ ') + track.title + (track.artist ? ' — ' + track.artist : '');
+  }
+
+  quotaEl.addEventListener('click', function (e) {
+    e.stopPropagation();
+    pop.classList.toggle('on');
+    if (pop.classList.contains('on')) {
+      pop.innerHTML = quota
+        ? `<h4>Magpie 配额</h4>
+           <div class="dm-row"><span>${quota.window || quota.provider}</span><span>${Math.round(quota.remaining)}%</span></div>
+           <div class="dm-row"><span>供应商</span><span>${quota.provider || '-'}</span></div>
+           <div class="dm-row"><span>重置</span><span>${(quota.resetsAt || '-').replace('T', ' ').slice(5, 16)}</span></div>`
+        : `<h4>Magpie</h4><div class="dm-row"><span>未运行</span><span>—</span></div>`;
+      layout();
+    }
+  });
+
+  trackEl.addEventListener('click', function (e) {
+    e.stopPropagation();
+    dm.musicToggle();
+  });
+  document.addEventListener('click', function (e) {
+    if (!pop.contains(e.target) && e.target !== quotaEl) pop.classList.remove('on');
+  });
+
+  /* ---------------- 音效（程序合成，无素材） ---------------- */
+  var ac = null;
+  var lastPlay = {};
+  function ctx() {
+    if (S.muted || S.volume <= 0) return null;
+    if (!ac) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    return ac;
+  }
+  function beep(freq, dur, type, gain) {
+    var a = ctx();
+    if (!a) return;
+    var o = a.createOscillator();
+    var g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, a.currentTime);
+    g.gain.setValueAtTime(0.0001, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain * S.volume), a.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+    o.connect(g).connect(a.destination);
+    o.start();
+    o.stop(a.currentTime + dur + 0.02);
+  }
+  function play(name) {
+    var now = Date.now();
+    if (lastPlay[name] && now - lastPlay[name] < 2000) return;
+    lastPlay[name] = now;
+    if (name === 'meow') { beep(720, 0.16, 'sine', 0.5); setTimeout(function () { beep(980, 0.12, 'sine', 0.35); }, 90); }
+    else if (name === 'feed') { beep(420, 0.09, 'triangle', 0.4); setTimeout(function () { beep(620, 0.1, 'triangle', 0.3); }, 110); }
+    else if (name === 'up') { beep(660, 0.12, 'sine', 0.4); setTimeout(function () { beep(990, 0.16, 'sine', 0.35); }, 120); }
+    else if (name === 'down') { beep(360, 0.18, 'triangle', 0.35); setTimeout(function () { beep(240, 0.24, 'triangle', 0.3); }, 130); }
+    else if (name === 'agent') { beep(880, 0.1, 'sine', 0.4); setTimeout(function () { beep(1180, 0.14, 'sine', 0.3); }, 130); }
+  }
+
+  /* ---------------- 事件仲裁 ---------------- */
+  var PRIORITY = { 'quota.change': 80, 'music.track': 30, 'agent.session': 50, 'market.tick': 60 };
+  var lastBubble = 0;
+  var lowWarned = false;
+
+  function handle(type, data) {
+    if (type === 'quota.change') {
+      quota = data;
+      renderQuota();
+      reportSoon();
+      if (data.remaining < 10 && !lowWarned) {
+        lowWarned = true;
+        var speak = window.__deskmaidPet && window.__deskmaidPet.say;
+        if (!quiet && !document.hidden && speak) speak('配额快见底啦！' + data.window + ' 只剩 ' + Math.round(data.remaining) + '% 了喵…', 3800);
+      }
+      if (data.remaining >= 20) lowWarned = false;
+    } else if (type === 'music.track') {
+      track = data;
+      renderTrack();
+      reportSoon();
+    } else if (type === 'settings.scale') {
+      S.scale = data.scale; applyScale();
+    } else if (type === 'settings.opacity') {
+      S.opacity = data.opacity; applyOpacity(S.opacity);
+    } else if (type === 'settings.muted') {
+      S.muted = data.muted;
+    }
+  }
+
+  /* ---------------- 应用设置 ---------------- */
+  function applyScale() {
+    petArt.style.setProperty('--s', String(S.scale));
+    layout();
+  }
+  function applyOpacity(v) {
+    pet.style.setProperty('--pet-opacity', String(v));
+  }
+
+  // 悬停提亮：看不清的宠物也要点得到
+  pet.addEventListener('mouseenter', function () {
+    pet.style.setProperty('--pet-opacity', String(Math.max(S.opacity, 0.85)));
+  });
+  pet.addEventListener('mouseleave', function () {
+    setTimeout(function () { pet.style.setProperty('--pet-opacity', String(S.opacity)); }, 1200);
+  });
+
+  // 点击/投喂音效（不干扰原有交互）
+  pet.addEventListener('pointerup', function () { play('meow'); });
+  pet.addEventListener('dblclick', function () { play('feed'); });
+
+  // 缩放：⌘ + 滚轮 / 捏合
+  pet.addEventListener('wheel', function (e) {
+    if (!(e.metaKey || e.ctrlKey)) return;
+    e.preventDefault();
+    var next = Math.min(2, Math.max(0.6, S.scale + (e.deltaY < 0 ? 0.05 : -0.05)));
+    next = Math.round(next * 20) / 20;
+    S.scale = next;
+    applyScale();
+    dm.setScale(next);
+  }, { passive: false });
+
+  // 透明度：⌘⇧ + 滚轮
+  document.addEventListener('wheel', function (e) {
+    if (!(e.metaKey && e.shiftKey)) return;
+    e.preventDefault();
+    var next = Math.min(1, Math.max(0.3, S.opacity + (e.deltaY < 0 ? 0.05 : -0.05)));
+    next = Math.round(next * 20) / 20;
+    S.opacity = next;
+    applyOpacity(next);
+    dm.setOpacity(next);
+  }, { passive: false });
+
+
+  /* ---------------- 首次引导 ---------------- */
+  function initOnboarding() {
+    if (localStorage.getItem('deskmaid.onboarded')) return;
+    var api = window.__deskmaidPet;
+    if (!api || !api.say) return;
+    var lines = [
+      '主人好～按住喵桃可以把我拖到喜欢的地方哦！',
+      '点一下喵桃，我会打招呼，还会打开面板呢～',
+      '右键点我，可以缩放、调透明度、静音和退出喵！'
+    ];
+    lines.forEach(function (line, i) {
+      setTimeout(function () { if (!quiet && !document.hidden) api.say(line, 4200); }, 1400 + i * 4400);
+    });
+    setTimeout(function () { localStorage.setItem('deskmaid.onboarded', '1'); }, 16500);
+  }
+
+  /* ---------------- 猫猫追鼠标：转身 + 探身 + 视线 ---------------- */
+  function initMouseChase() {
+    var lastFace = 1;
+    document.addEventListener('mousemove', function (e) {
+      if (localStorage.getItem('deskmaid.mouseFollow') === 'off') return;
+      var r = pet.getBoundingClientRect();
+      if (!r.width) return;
+      var cx = r.left + r.width / 2;
+      var cy = r.top + r.height * 0.45;
+      var dx = e.clientX - cx;
+      var dy = e.clientY - cy;
+
+      // 转身：鼠标在另一侧超过 40px 才翻面，避免边缘抖动
+      if (Math.abs(dx) > 40) {
+        var face = dx < 0 ? -1 : 1;
+        if (face !== lastFace) {
+          lastFace = face;
+          pet.style.setProperty('--face', String(face));
+        }
+      }
+      // 探身：最多 10px 横向、5px 纵向，超出 320px 不再跟随
+      var dist = Math.hypot(dx, dy);
+      var pull = Math.max(0, 1 - dist / 320);
+      pet.style.setProperty('--cx', (Math.max(-10, Math.min(10, dx * 0.06)) * pull).toFixed(1) + 'px');
+      pet.style.setProperty('--cy', (Math.max(-5, Math.min(5, dy * 0.03)) * pull).toFixed(1) + 'px');
+      pet.style.setProperty('--trackr', (Math.max(-3, Math.min(3, dx * 0.012)) * pull).toFixed(1) + 'deg');
+
+      // 平面素材没有独立眼睛层：用头部微摆模拟视线
+      var artR = petArt.getBoundingClientRect();
+      if (artR.width) {
+        var nx = Math.max(-1, Math.min(1, dx / artR.width));
+        var ny = Math.max(-1, Math.min(1, dy / artR.height));
+        petArt.style.setProperty('--lookx', (nx * 3).toFixed(1) + 'px');
+        petArt.style.setProperty('--looky', (ny * 2).toFixed(1) + 'px');
+      }
+    }, { passive: true });
+  }
+
+  /* ---------------- 长按摸头 ---------------- */
+  function spawnHeart(i) {
+    var r = pet.getBoundingClientRect();
+    var el = document.createElement('img');
+    el.src = 'assets/components/heart_red_big.png';
+    el.style.cssText = 'position:fixed;z-index:95;pointer-events:none;width:22px;left:' +
+      Math.round(r.left + 55 + i * 18) + 'px;top:' + Math.round(r.top + 12) +
+      'px;opacity:1;transition:transform 1.1s ease-out,opacity 1.1s';
+    document.body.appendChild(el);
+    requestAnimationFrame(function () {
+      el.style.transform = 'translateY(-62px) scale(1.25)';
+      el.style.opacity = '0';
+    });
+    setTimeout(function () { el.remove(); }, 1200);
+  }
+
+  function initLongPress() {
+    var timer = null;
+    function stop() { clearTimeout(timer); timer = null; }
+    pet.addEventListener('pointerdown', function () {
+      stop();
+      timer = setTimeout(function () {
+        if (quiet || document.hidden) return;
+        var api = window.__deskmaidPet;
+        if (api && api.setPose) api.setPose('happy', 3000, '呼噜呼噜～喵桃好舒服…');
+        play('meow');
+        for (var i = 0; i < 4; i++) spawnHeart(i);
+      }, 1000);
+    });
+    pet.addEventListener('pointerup', stop);
+    pet.addEventListener('pointerleave', stop);
+    window.addEventListener('blur', stop);
+  }
+
+  /* ---------------- 离开静默 ---------------- */
+  function initQuiet() {
+    window.addEventListener('blur', function () { quiet = true; });
+    window.addEventListener('focus', function () { quiet = false; });
+    document.addEventListener('visibilitychange', function () {
+      quiet = document.hidden;
+    });
+  }
+
+  /* ---------------- 启动 ---------------- */
+  dm.getQuota = function () { return T.core.invoke('get_quota'); };
+  dm.getQuota().then(function (q) {
+    if (q) { handle('quota.change', q); }
+  }).catch(function () {});
+
+  dm.getSettings().then(function (s) {
+    S.scale = s.scale; S.opacity = s.opacity; S.volume = s.volume; S.muted = s.muted;
+    applyOpacity(S.opacity);
+    applyScale();
+    try { layout(); } catch (err) { console.warn('layout failed', err); }
+    initMouseChase();
+    initLongPress();
+    initQuiet();
+    initOnboarding();
+    setTimeout(report, 900); // 等过渡结束再自报，避免读到动画中途的值
+  }).catch(function () {});
+
+  var listening = false;
+  T.event.listen('deskmaid-event', function (e) {
+    listening = true;
+    var p = e.payload || {};
+    if (p.type) handle(p.type, p.data || {});
+  }).then(function () { listening = true; reportSoon(); });
+
+  // 市场演示按钮也给个声音，方便验收音效链路
+  document.querySelectorAll('[data-demo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-demo');
+      play(k === 'up' ? 'up' : k === 'down' ? 'down' : k === 'agent' ? 'agent' : 'meow');
+    });
+  });
+
+  // 自报状态，供无截屏环境下验收
+  var reportTimer = null;
+  function report() {
+    var petEl = document.getElementById('petWrap');
+    var art = document.getElementById('petArt');
+    T.core.invoke('frontend_ready', {
+      info: {
+        hud: !!document.getElementById('dmQuota'),
+        pet: !!petEl,
+        sprites: document.querySelectorAll('img[src*="assets/sprites"]').length,
+        scaleVar: art ? getComputedStyle(art).getPropertyValue('--s') : '',
+        petOpacity: petEl ? getComputedStyle(petEl).opacity : '',
+        targetOpacity: S.opacity,
+        opacityVar: petEl ? petEl.style.getPropertyValue('--pet-opacity') : '',
+        hudText: (document.getElementById('dmPct') || {}).textContent || '',
+        track: (document.getElementById('dmTrack') || {}).textContent || '',
+        listening: listening,
+        anim: (function(){ var st=document.querySelector('.dm-anim'); return st ? getComputedStyle(st).animationName : ''; })(),
+        frameSrc: (function(){ var p=document.getElementById('pet'); return p ? String(p.getAttribute('src')||'').split('/').pop() : ''; })()
+      }
+    });
+  }
+  setTimeout(report, 1200);
+  function reportSoon() {
+    if (reportTimer) return;
+    reportTimer = setTimeout(function () { reportTimer = null; report(); }, 800);
+  }
+
+  window.__deskmaidHud = { handle: handle, play: play, state: S };
+})();

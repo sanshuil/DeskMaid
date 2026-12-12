@@ -1,0 +1,31 @@
+[package]
+name = "deskmaid"
+version = "0.2.0"
+description = "DeskMaid · 猫娘女仆桌宠（Rust + Tauri 2）"
+authors = ["sanshuil"]
+edition = "2021"
+rust-version = "1.90"
+resolver = "3"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api", "tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+libc = "0.2"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.dev]
+# 桌宠是常驻进程：保留 O1，但关掉调试符号，把产物从 ~1.5G 压到几百 MB。
+opt-level = 1
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 2
