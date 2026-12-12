@@ -7,7 +7,7 @@
 <style>
 :root{
   --cream:#fff8ef;--cream2:#fdeede;--paper:#fffdf9;
-  --ink:#4a3a33;--ink2:#6a4f44;--muted:#a08a7e;--line:rgba(205,150,118,.28);
+  --ink:#43352f;--ink2:#5f483d;--muted:#8b7569;--line:rgba(205,150,118,.28);
   --pink:#f8c9d0;--pink2:#ee8f9f;--orange:#f28a4c;--orange2:#d96f2e;--gold:#e9b872;
   --up:#e2453b;--down:#2b9c6c;
   --shadow:0 10px 30px rgba(120,70,40,.14);
@@ -72,10 +72,10 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   border-radius:999px;padding:2px 9px 2px 5px;transition:.15s}
 .feed-btn img{width:16px;height:13px;object-fit:contain}
 .feed-btn:hover{background:#ffe9d2;transform:translateY(-1px)}
-.stickers{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 3px;scrollbar-width:none}
+.stickers{display:flex;gap:3px;overflow-x:auto;padding:2px 1px 3px;scrollbar-width:none}
 .stickers::-webkit-scrollbar{display:none}
-.sticker-btn{flex:none;padding:3px;border-radius:10px;border:1.5px solid transparent;transition:.15s;background:#fff}
-.sticker-btn img{height:30px;width:auto;display:block;border-radius:7px}
+.sticker-btn{flex:none;padding:2px;border-radius:10px;border:1.5px solid transparent;transition:.15s;background:#fff}
+.sticker-btn img{height:16px;width:auto;display:block;border-radius:6px}
 .sticker-btn:hover{border-color:var(--orange);background:#fff6ec;transform:translateY(-1px)}
 
 /* ---------- 演示按钮 ---------- */
@@ -121,7 +121,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .chip.pink{background:#fdeef1;color:#c75c72;border-color:rgba(238,143,159,.4)}
 .panel[data-mode=compact] [data-bind=modeChip],.panel[data-mode=compact] .phead .toggle{display:none}
 .panel[data-mode=detail] .phead .toggle{display:flex;height:30px;font-size:13px}
-.pclose{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.pclose{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .pclose:hover{background:rgba(200,120,90,.14);color:var(--ink)}
 .card{margin:0 12px 10px;padding:11px 13px;border-radius:15px;background:var(--paper);border:1px solid rgba(210,150,120,.22)}
 .card-h{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
@@ -152,10 +152,10 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .dot-live{width:8px;height:8px;border-radius:50%;background:#4fa3e0;box-shadow:0 0 0 0 rgba(79,163,224,.5);animation:pulse 1.6s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 6px rgba(79,163,224,0)}100%{box-shadow:0 0 0 0 rgba(79,163,224,0)}}
 .aline .more{margin-left:auto;font-size:12px;white-space:nowrap;color:var(--orange2);display:flex;align-items:center}
-.toggle{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 24px);height:38px;margin:0 12px 12px;border-radius:12px;font-size:13.5px;font-weight:600;color:#fff;
-  background:linear-gradient(135deg,#f79a5c,#ee8f9f);box-shadow:0 6px 14px rgba(238,143,159,.36);transition:.15s}
-.toggle:hover{filter:brightness(1.05);transform:translateY(-1px)}
-.toggle:active{transform:none}
+.toggle{display:flex;align-items:center;justify-content:center;gap:7px;width:calc(100% - 24px);height:34px;margin:0 12px 12px;border-radius:10px;
+  font-size:12.5px;font-weight:600;color:#8a5a38;background:#fff9f3;border:1px solid rgba(205,150,118,.34);transition:.16s}
+.toggle:hover{background:#fff3e8;border-color:rgba(205,150,118,.55)}
+.toggle:active{transform:scale(.985)}
 .toggle.ghost{background:#fff3e8;color:#c2622c;border:1px solid rgba(242,138,76,.4);box-shadow:none;width:auto;margin:0;padding:0 14px}
 
 /* 详细模式 */

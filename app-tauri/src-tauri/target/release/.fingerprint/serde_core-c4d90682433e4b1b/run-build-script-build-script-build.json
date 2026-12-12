@@ -1,0 +1,1 @@
+{"rustc":9783247635632824192,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[16293386221678887059,"build_script_build",false,16999291961637257577]],"local":[{"RerunIfChanged":{"output":"release/build/serde_core-c4d90682433e4b1b/output","paths":["build.rs"]}}],"rustflags":[],"config":0,"compile_kind":0}
