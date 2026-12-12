@@ -75,7 +75,14 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .stickers{display:flex;gap:3px;overflow-x:auto;padding:2px 1px 3px;scrollbar-width:none}
 .stickers::-webkit-scrollbar{display:none}
 .sticker-btn{flex:none;padding:2px;border-radius:10px;border:1.5px solid transparent;transition:.15s;background:#fff}
-.sticker-btn img{height:16px;width:auto;display:block;border-radius:6px}
+.sticker-btn img{height:20px;width:auto;display:block;border-radius:6px}
+.sticker-btn.hidden-extra{display:none}
+.stickers.expanded .sticker-btn.hidden-extra{display:block}
+.stickers.expanded .sticker-btn img{height:16px}
+.sticker-more{flex:none;font:inherit;font-size:10.5px;color:#a3663f;border:1px solid var(--line);
+  background:#fff9f3;border-radius:7px;padding:0 7px;height:26px;cursor:pointer}
+.sticker-more:hover{background:#fff1e4}
+.stickers.expanded .sticker-more{display:none}
 .sticker-btn:hover{border-color:var(--orange);background:#fff6ec;transform:translateY(-1px)}
 
 /* ---------- 演示按钮 ---------- */
@@ -123,6 +130,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .panel[data-mode=detail] .phead .toggle{display:flex;height:30px;font-size:13px}
 .pclose{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .pclose:hover{background:rgba(200,120,90,.14);color:var(--ink)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid rgba(242,138,76,.65);outline-offset:2px}
 .card{margin:0 12px 10px;padding:11px 13px;border-radius:15px;background:var(--paper);border:1px solid rgba(210,150,120,.22)}
 .card-h{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:7px;letter-spacing:.01em}
 .card-h b{font-size:12.5px;color:var(--ink2);font-weight:650}
@@ -380,7 +388,7 @@ tr:last-child td{border-bottom:0}
     <!-- 简洁模式 -->
     <div class="p-compact">
       <div class="card">
-        <div class="card-h"><b>持仓汇总</b><span>共 5 只 · 红涨绿跌</span></div>
+        <div class="card-h"><b>持仓汇总</b><span>5 只 · 今日</span></div>
         <div class="acct">
           <div><div class="big" data-bind="pl">--</div><div class="sub">今日盈亏 <span data-bind="plpct">--</span></div></div>
           <div class="side">总市值<br><b data-bind="mv">--</b></div>
@@ -405,7 +413,8 @@ tr:last-child td{border-bottom:0}
           <button class="sticker-btn" data-sticker="lai" title="我来啦！"><img src="assets/components/bubble_lai.png" alt="我来啦！"></button>
           <button class="sticker-btn" data-sticker="play" title="要一起玩吗？"><img src="assets/components/bubble_play.png" alt="要一起玩吗？"></button>
           <button class="sticker-btn" data-sticker="goodnight" title="晚安～"><img src="assets/components/bubble_goodnight.png" alt="晚安～"></button>
-          <button class="sticker-btn" data-sticker="heart" title="❤"><img src="assets/components/bubble_heart.png" alt="❤"></button>
+          <button class="sticker-btn hidden-extra" data-sticker="heart" title="❤"><img src="assets/components/bubble_heart.png" alt="❤"></button>
+          <button class="sticker-more" id="stickerMore" title="更多贴纸">更多</button>
         </div>
       </div>
       <button class="toggle" data-go="detail"><svg class="ic"><use href="#i-expand"/></svg>详细模式</button>
@@ -1048,6 +1057,12 @@ tr:last-child td{border-bottom:0}
   $('#swReduce').addEventListener('click', function(){
     this.classList.toggle('on');
     try { localStorage.setItem('deskmaid.reduceMotion', this.classList.contains('on') ? 'on' : 'off'); } catch (e) {}
+  });
+  var stickerMore = $('#stickerMore');
+  if (stickerMore) stickerMore.addEventListener('click', function(){
+    var row = document.querySelector('.stickers');
+    row.classList.toggle('expanded');
+    this.textContent = row.classList.contains('expanded') ? '收起' : '更多';
   });
   $('#settingsDone').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
