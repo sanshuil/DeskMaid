@@ -625,10 +625,11 @@ fn main() {
             let opaque = MenuItemBuilder::with_id("opaque", "不透明").build(app)?;
             let half = MenuItemBuilder::with_id("half", "半透明").build(app)?;
             let mute = MenuItemBuilder::with_id("mute", "静音 / 取消静音").build(app)?;
+            let l2d = MenuItemBuilder::with_id("live2d", "切换 Live2D / 图片").build(app)?;
             let reload = MenuItemBuilder::with_id("reload", "重新加载").build(app)?;
             let quit = MenuItemBuilder::with_id("quit", "退出 DeskMaid").build(app)?;
             let menu = MenuBuilder::new(app)
-                .items(&[&show, &s100, &s125, &s150, &opaque, &half, &mute, &reload, &quit])
+                .items(&[&show, &s100, &s125, &s150, &opaque, &half, &mute, &l2d, &reload, &quit])
                 .build()?;
 
             let icon = tauri::image::Image::from_path(
@@ -682,6 +683,15 @@ fn main() {
                                 save(&s);
                             }
                             emit_event(app, &state, "settings.muted", json!({ "muted": muted }));
+                        }
+                        "live2d" => {
+                            if let Ok(mut s) = state.settings.lock() {
+                                s.live2d = if s.live2d.is_empty() { "Wanko".into() } else { String::new() };
+                                save(&s);
+                            }
+                            if let Some(w) = app.get_webview_window("main") {
+                                let _ = w.eval("location.reload()");
+                            }
                         }
                         "reload" => {
                             if let Some(w) = app.get_webview_window("main") {

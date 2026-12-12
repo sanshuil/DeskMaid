@@ -143,3 +143,18 @@ assets/
 - `clips.json` 支持 `webp` 字段
 
 **包体**：Release .app = 28 MiB（Electron 版 258 MiB）；构建后 `cargo clean` 清 target。
+
+---
+
+## 九、切换到 Live2D（2026-12-12）
+
+**为什么换**：平面 PNG 只能换图 + 插值，做不出连贯的呼吸、视线和物理摆动。最高星的 BongoCat（Rust + Tauri）本身就带 `bongocat-live2d-playback`，说明 Tauri 框架没问题，问题在素材格式。
+
+**现状**：
+- 渲染：PixiJS 6 + pixi-live2d-display（Cubism 4），透明 WebGL 画布叠在原宠物位置；PNG 精灵作为回退。
+- 视线：Rust 每 50ms 广播全局光标 → 内置 `focusController`（头、身体、眼睛联动并自带平滑），400px 满偏。
+- 动作：点击 Body 命中区播放 `TapBody`；`happy/love/cheer/market_up` 等状态映射到动作组，`shy/love` 叠加脸红参数。
+- 设置：`settings.live2d` 选模型，托盘「切换 Live2D / 图片」一键切换。
+- 实测：真机 WKWebView 报 `live2dReady: true`；视线左上 (−0.99, 0.99)、右下 (0.99, −0.99)；TapBody 正常播放。
+
+**还差**：一只 Live2D 猫娘女仆模型。需要分层原画（头/耳/眼/嘴/身体/手/尾巴/裙摆各一层，被挡部分补全）+ Cubism Editor 绑骨骼和物理。这是美术工作，代码侧已就绪，模型放进 `vendor/live2d/models/` 即可。

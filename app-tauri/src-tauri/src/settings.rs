@@ -11,6 +11,8 @@ pub struct Settings {
     pub muted: bool,
     pub mode: String,
     pub decor: String,
+    /// Live2D 模型名（prototype/vendor/live2d/models/<名>）；空字符串表示用 PNG 精灵
+    pub live2d: String,
     pub x: Option<f64>,
     pub y: Option<f64>,
     pub integrations: Integrations,
@@ -52,6 +54,7 @@ impl Default for Settings {
             muted: false,
             mode: "陪伴".into(),
             decor: "none".into(),
+            live2d: "Wanko".into(),
             x: None,
             y: None,
             integrations: Integrations::default(),
