@@ -15,5 +15,11 @@
   "count": 4,
   "fps": 12,
   "loop": false
+ },
+ "ear": {
+  "webp": "assets/sprites/frames/ear/ear.webp",
+  "count": 24,
+  "fps": 24,
+  "loop": true
  }
 }

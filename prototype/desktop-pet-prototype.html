@@ -252,7 +252,7 @@ tr:last-child td{border-bottom:0}
 .pet-img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;
   filter:drop-shadow(0 5px 9px rgba(120,70,40,.16));user-select:none;-webkit-user-drag:none;pointer-events:none;
   transform-origin:50% 100%;transition:opacity .16s ease}
-#petGhost{opacity:0}
+#petGhost{opacity:0;z-index:2}
 .pet-img#pet{animation:petBreathe 3.8s ease-in-out infinite}
 @keyframes petBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
 .pet.jump .pet-img#pet{animation:petJump .46s cubic-bezier(.3,1.5,.5,1)}
@@ -726,7 +726,7 @@ tr:last-child td{border-bottom:0}
   /* ---------- 精灵图状态机 ---------- */
   var SPR = {
     idle: ['sprites/idle_00', 'sprites/idle_01'], sleep: ['sprites/sleep_00', 'sprites/sleep_01'],
-    happy: ['sprites/happy_00'], content: ['sprites/content_00'], sleepy: ['sprites/sleepy_00'], tail: ['sprites/tail_00'], blink: ['sprites/blink_00'], cheer: ['sprites/cheer_00'], love: ['sprites/love_00'], excited: ['sprites/excited_00'],
+    happy: ['sprites/happy_00'], content: ['sprites/content_00'], sleepy: ['sprites/sleepy_00'], tail: ['sprites/tail_00'], blink: ['sprites/blink_00'], cheer: ['sprites/cheer_00'], ear: ['sprites/ear_00'], love: ['sprites/love_00'], excited: ['sprites/excited_00'],
     curious: ['sprites/curious_00'], angry: ['sprites/angry_00'], sad: ['sprites/sad_00'], shy: ['sprites/shy_00'],
     wave: ['sprites/wave_00'], yawn: ['sprites/yawn_00'], play: ['sprites/play_00'], relax: ['sprites/relax_00'],
     crouch: ['sprites/crouch_00'], back: ['sprites/back_00'], box: ['sprites/box_00'], peek: ['sprites/peek_00'],
@@ -754,6 +754,12 @@ tr:last-child td{border-bottom:0}
   function showSprite(name) {
     var url = spriteUrl(name);
     if (url === curSprite) return;
+    if (window.DeskMaidAnim && window.DeskMaidAnim.setImage) {
+      curSprite = url;
+      window.DeskMaidAnim.setImage(url);
+      if (moodThumb) moodThumb.src = url;
+      return;
+    }
     curSprite = url;
     var tok = ++fadeToken;
     petGhost.src = url;
@@ -1130,7 +1136,10 @@ tr:last-child td{border-bottom:0}
   setTimeout(function(){ say('主人～喵桃来陪你了，今天也要加油哦 ♡'); }, 600);
   setInterval(function(){
     if (state.hidden || bubbleOn || document.hidden || state.pose !== 'idle' || drag) return;
-    var v = pick(['play', 'relax', 'curious', 'yawn', 'back', 'crouch', 'box', 'sleepy', 'tail']);
+    var h = new Date().getHours();
+    var pool = (h >= 23 || h < 7) ? ['sleepy','sleep','yawn']
+      : ['play','relax','curious','tail','ear','back','crouch'];
+    var v = pick(pool);
     var lines = { play: '毛线球滚过来啦～喵桃要抓住它！', relax: '翻个肚皮，晒晒太阳最舒服了～', curious: '喵？那边好像有动静…',
                   yawn: '哈啊～喵桃有点困了…', back: '喵桃在这里守着主人哦。', crouch: '喵…喵桃在悄悄观察。', box: '这个纸箱…是给喵桃准备的吗？' };
     setPose(v, 5200, lines[v]);

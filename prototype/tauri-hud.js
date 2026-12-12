@@ -335,6 +335,8 @@
     var lastFace = 1;
     document.addEventListener('mousemove', function (e) {
       if (localStorage.getItem('deskmaid.mouseFollow') === 'off') return;
+      var panel = document.getElementById('panel');
+      if (panel && panel.classList.contains('show')) return;
       var r = pet.getBoundingClientRect();
       if (!r.width) return;
       var cx = r.left + r.width / 2;
@@ -343,7 +345,7 @@
       var dy = e.clientY - cy;
 
       // 转身：鼠标在另一侧超过 40px 才翻面，避免边缘抖动
-      if (Math.abs(dx) > 40) {
+      if (Math.abs(dx) > 90) {
         var face = dx < 0 ? -1 : 1;
         if (face !== lastFace) {
           lastFace = face;
@@ -353,17 +355,17 @@
       // 探身：最多 10px 横向、5px 纵向，超出 320px 不再跟随
       var dist = Math.hypot(dx, dy);
       var pull = Math.max(0, 1 - dist / 320);
-      pet.style.setProperty('--cx', (Math.max(-10, Math.min(10, dx * 0.06)) * pull).toFixed(1) + 'px');
-      pet.style.setProperty('--cy', (Math.max(-5, Math.min(5, dy * 0.03)) * pull).toFixed(1) + 'px');
-      pet.style.setProperty('--trackr', (Math.max(-3, Math.min(3, dx * 0.012)) * pull).toFixed(1) + 'deg');
+      pet.style.setProperty('--cx', (Math.max(-6, Math.min(6, dx * 0.035)) * pull).toFixed(1) + 'px');
+      pet.style.setProperty('--cy', (Math.max(-3, Math.min(3, dy * 0.018)) * pull).toFixed(1) + 'px');
+      pet.style.setProperty('--trackr', (Math.max(-2, Math.min(2, dx * 0.007)) * pull).toFixed(1) + 'deg');
 
       // 平面素材没有独立眼睛层：用头部微摆模拟视线
       var artR = petArt.getBoundingClientRect();
       if (artR.width) {
         var nx = Math.max(-1, Math.min(1, dx / artR.width));
         var ny = Math.max(-1, Math.min(1, dy / artR.height));
-        petArt.style.setProperty('--lookx', (nx * 3).toFixed(1) + 'px');
-        petArt.style.setProperty('--looky', (ny * 2).toFixed(1) + 'px');
+        petArt.style.setProperty('--lookx', (nx * 2).toFixed(1) + 'px');
+        petArt.style.setProperty('--looky', (ny * 1.5).toFixed(1) + 'px');
       }
     }, { passive: true });
   }

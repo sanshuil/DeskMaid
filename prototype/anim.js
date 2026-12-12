@@ -83,6 +83,7 @@
     sleepy:      { name: 'dmBreatheSlow', dur: 3400, iter: 'infinite', easing: 'ease-in-out' },
     tail:        { name: 'dmBreathe',     dur: 2600, iter: 'infinite', easing: 'ease-in-out' },
     cheer:       { name: 'dmBounce',      dur: 520,  iter: 2,          easing: 'ease-out' },
+    ear:         { name: 'dmBreathe',     dur: 2600, iter: 'infinite', easing: 'ease-in-out' },
     crouch:      { name: 'dmBreathe',     dur: 3200, iter: 'infinite', easing: 'ease-in-out' },
     back:        { name: 'dmBreathe',     dur: 3000, iter: 'infinite', easing: 'ease-in-out' },
     box:         { name: 'dmBreathe',     dur: 3400, iter: 'infinite', easing: 'ease-in-out' },
@@ -137,6 +138,9 @@
     var f = frames[state];
     if (!f) return false;
     clearInterval(frameTimer);
+    clearTimeout(fadeTimer);
+    var ghostEl = document.getElementById('petGhost');
+    if (ghostEl) ghostEl.style.opacity = '0';
     var imgs = f.list.map(function (u) { var im = new Image(); im.src = u; return im; });
     var i = 0;
     var pet = document.getElementById('pet');
@@ -153,6 +157,33 @@
     return true;
   }
 
+
+  /* ---------- 统一换图：ghost 在上层淡入，避免切换突兀 ---------- */
+  var fadeTimer = null;
+  var shownUrl = '';
+  function setImage(url, fade) {
+    if (!url || url === shownUrl) return;
+    shownUrl = url;
+    var pet = document.getElementById('pet');
+    var ghost = document.getElementById('petGhost');
+    if (!pet || !ghost) return;
+    clearTimeout(fadeTimer);
+    var ms = fade == null ? 280 : fade;
+    if (ms <= 0) {
+      pet.src = url; ghost.style.opacity = '0'; return;
+    }
+    ghost.style.transition = 'none';
+    ghost.style.opacity = '0';
+    ghost.src = url;
+    void ghost.offsetWidth;
+    ghost.style.transition = 'opacity ' + ms + 'ms cubic-bezier(.22,1,.36,1)';
+    ghost.style.opacity = '1';
+    fadeTimer = setTimeout(function () {
+      pet.src = url;
+      ghost.style.opacity = '0';
+    }, ms + 20);
+  }
+
   /* ---------- 应用 ---------- */
   var current = '';
   function apply(state) {
@@ -163,8 +194,7 @@
     if (gifs[state]) {
       var petImg = document.getElementById('pet');
       var ghostImg = document.getElementById('petGhost');
-      if (petImg) petImg.src = gifs[state];
-      if (ghostImg) ghostImg.src = gifs[state];
+      setImage(gifs[state], 280);
       stage.style.animation = '';
       return;
     }
@@ -223,6 +253,6 @@
   }
   scheduleBlink();
 
-  window.DeskMaidAnim = { apply: apply, clips: CLIPS, frames: frames, blink: scheduleBlink };
+  window.DeskMaidAnim = { apply: apply, setImage: setImage, clips: CLIPS, frames: frames, blink: scheduleBlink };
   apply('idle');
 })();
