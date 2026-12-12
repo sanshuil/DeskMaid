@@ -82,6 +82,7 @@
     sleep:       { name: 'dmBreatheSlow', dur: 4200, iter: 'infinite', easing: 'ease-in-out' },
     sleepy:      { name: 'dmBreatheSlow', dur: 3400, iter: 'infinite', easing: 'ease-in-out' },
     tail:        { name: 'dmBreathe',     dur: 2600, iter: 'infinite', easing: 'ease-in-out' },
+    cheer:       { name: 'dmBounce',      dur: 520,  iter: 2,          easing: 'ease-out' },
     crouch:      { name: 'dmBreathe',     dur: 3200, iter: 'infinite', easing: 'ease-in-out' },
     back:        { name: 'dmBreathe',     dur: 3000, iter: 'infinite', easing: 'ease-in-out' },
     box:         { name: 'dmBreathe',     dur: 3400, iter: 'infinite', easing: 'ease-in-out' },
